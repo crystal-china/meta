@@ -1,61 +1,104 @@
 # meta
 
-This shard is based on a duscussion I had with @asterite (the retired creator of
-the Crystal programming language) in [this](https://forum.crystal-lang.org/t/print-out-the-instance-methods-defined-class-or-the-path-where-the-current-class-is/4771/2) forum thread.
+Compile-time introspection helpers for Crystal.
 
-Honestly, all the credit for this goes to him.
+`meta` exposes information from Crystal's macro system as ordinary Crystal values. It can list
+methods, class methods, subclasses, ancestors, constants, instance variables, and superclass
+chains.
 
-__NOTICE__: Not all helper methods will work in every situation, because I don't
-fully understand the code myself, I just copied it and made a few tweaks, so, 
-it might not work perfectly.
+This shard is based on an idea shared by Ary Borenszweig in this Crystal forum thread:
+<https://forum.crystal-lang.org/t/print-out-the-instance-methods-defined-class-or-the-path-where-the-current-class-is/4771/2>
 
-## Usage
-
-### method 1
-
-1. Add the dependency to your `shard.yml`:
+## Installation
 
 ```yaml
-   dependencies:
-     meta:
-       github: crystal-china/meta
+dependencies:
+  meta:
+    github: crystal-china/meta
 ```
 
-2. require it directly.
+Then:
 
 ```crystal
 require "meta"
 ```
 
-There are many methods defined on Class/Object, check [spec](spec/meta_spec.cr) for usage.
-
-### method 2 (preferred)
-
-There is another more convenient way to use [meta.cr](src/meta.cr), you even don't need add
-meta into `shard.yml` as dependency!
-
-1. Copy file `meta.cr` to a local folder, e.g. `/home/foo/crystal/meta/meta.cr`
-
-2. Add following code to the file where you want those meta helper methods.
+## Usage
 
 ```crystal
-{{ read_file("/home/foo/crystal/meta/meta.cr").id }}
+class Foo
+  def hello(name : String) : Nil
+  end
+end
+
+Foo.methods
+# => [def hello(name : String) : Nil]
 ```
 
-This use [read_file](https://crystal-lang.org/api/latest/Crystal/Macros.html#read_file(filename):StringLiteral-instance-method) macro to paste the content of meta.cr into the file where 
-you want to use it.
-   
-### method 3
+```crystal
+Foo.new.methods
+Foo.new.instance_vars
+Foo.new.superclass
+Foo.new.superclasses
+Foo.new.all_methods
+```
 
-You can add the folder where `meta.cr` is located to CRYSTAL_PATH and require it.
+```crystal
+Foo.subclasses
+Foo.all_subclasses
+Foo.class_methods
+Foo.constants
+Foo.ancestors
+Foo.includers
+```
 
-## Contributing
+`all_methods` returns methods grouped by the class or module they come from:
 
-1. Fork it (<https://github.com/crystal-china/meta/fork>)
-2. Create your feature branch (`git checkout -b my-new-feature`)
-3. Commit your changes (`git commit -am 'Add some feature'`)
-4. Push to the branch (`git push origin my-new-feature`)
-5. Create a new Pull Request
+```crystal
+Foo.new.all_methods
+# => Hash(String, Array(Crystal::Meta::AbstractMethod))
+```
+
+Use `awesome_print` for readable output:
+
+```crystal
+require "awesome_print"
+require "./src/meta"
+
+class Foo
+  def foo; end
+end
+
+module Baz
+  def baz; end
+end
+
+class Bar < Foo
+  include Baz
+  def bar; end
+end
+
+ap! Bar.new.all_methods
+```
+
+![output.png](output.png)
+
+## Direct File Usage
+
+You can also paste `src/meta.cr` into a file at compile time:
+
+```crystal
+{{ read_file("/path/to/meta.cr").id }}
+```
+
+This is useful when you want the helpers locally without adding a shard dependency.
+
+## Notes
+
+These helpers rely on Crystal macro metadata, so they are mostly useful at compile time and may not
+behave like runtime reflection in dynamic languages.
+
+See [spec/meta_spec.cr](spec/meta_spec.cr) for more examples.
 
 ## Contributors
 
