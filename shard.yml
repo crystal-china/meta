@@ -5,6 +5,10 @@ authors:
   - Ary Borenszweig
   - Billy.Zheng <vil963@gmail.com>
 
+dependencies:
+  awesome_print:
+    github: crystal-china/awesome_print
+
 crystal: '>= 1.16.3'
 
 license: MIT

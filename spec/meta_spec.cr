@@ -7,7 +7,7 @@ describe "Meta" do
     Foo.all_subclasses.should eq [Bar, Baz, End]
   end
 
-  it "should return classes methods" do
+  it "should return class methods defined on the class" do
     Foo.class_methods.map(&.to_s).should eq ["def allocate()", "def new(arg : ::Int32 = 1)", "def cfoo()"]
   end
 
@@ -33,7 +33,7 @@ describe "Meta" do
     M.includers.should eq ["Bar", "End"]
   end
 
-  it "should all methods defined on a object" do
+  it "should return all methods defined on object's class" do
     Foo.new.methods.map(&.to_s).should eq ["def initialize(arg : ::Int32 = 1)", "def foo1()", "def foo2()"]
     Bar.new.methods.map(&.to_s).should eq ["def bar1()", "def bar2()"]
   end
@@ -42,7 +42,7 @@ describe "Meta" do
     Foo.new.instance_vars.map(&.to_s).should eq ["@arg"]
   end
 
-  it "return all methods can be invoked on a object seperated by class name" do
+  it "return all methods can be invoked on a object group by the class name" do
     Bar.new.all_methods.map(&.to_s).should eq ["{\"Bar\", [def bar1(), def bar2()]}",
                                                "{\"M\", [def m1(), def m2()]}",
                                                "{\"Foo\", [def initialize(arg : ::Int32 = 1), def foo1(), def foo2()]}",
