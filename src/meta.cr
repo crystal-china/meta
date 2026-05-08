@@ -215,7 +215,7 @@ class Object
 
     if include_module
       {% for m in @type.ancestors %}
-        {% if ["Comparable(Tuple(*T))", "Comparable(Array(T))", "Comparable(Enum)"].includes? m.stringify %}
+        {% if m.name(generic_args: false).stringify == "Comparable" %}
           a[{{ m.stringify }}] = Comparable.methods
         {% else %}
           a[{{ m.stringify }}] = {{ m }}.methods
