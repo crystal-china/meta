@@ -1,0 +1,52 @@
+require "spec"
+require "../src/meta"
+
+describe "Meta value objects" do
+  it "wraps class objects with comparable type values" do
+    string_type = Crystal::Meta::Type.new(String)
+    other_string_type = Crystal::Meta::Type.new(String)
+
+    string_type.name.should eq("String")
+    string_type.to_s.should eq("String")
+    string_type.inspect.should eq("String")
+    string_type.should eq(other_string_type)
+    string_type.should eq(String)
+  end
+
+  it "formats method signatures with arguments, splats, defaults, and return types" do
+    method = Crystal::Meta::Method.new(
+      name: "call",
+      args: [
+        Crystal::Meta::Arg.new(
+          name: "first",
+          internal_name: "first",
+          restriction: "String",
+          default_value: nil
+        ),
+        Crystal::Meta::Arg.new(
+          name: "rest",
+          internal_name: "rest",
+          restriction: "Int32",
+          default_value: "1"
+        ),
+      ] of Crystal::Meta::Arg,
+      splat_index: 1,
+      return_type: "Bool"
+    )
+
+    method.name.should eq("call")
+    method.args.map(&.to_s).should eq(["first : String", "rest : Int32 = 1"])
+    method.splat_index.should eq(1)
+    method.return_type.should eq("Bool")
+    method.to_s.should eq("def call(first : String, *rest : Int32 = 1) : Bool")
+    method.inspect.should eq(method.to_s)
+  end
+
+  it "formats arguments with internal names, restrictions, and defaults" do
+    Crystal::Meta::Arg.new("name", "name", nil, nil).to_s.should eq("name")
+    Crystal::Meta::Arg.new("external", "internal", nil, nil).to_s.should eq("external internal")
+    Crystal::Meta::Arg.new("count", "count", "Int32", nil).to_s.should eq("count : Int32")
+    Crystal::Meta::Arg.new("limit", "limit", "Int32", "10").to_s.should eq("limit : Int32 = 10")
+  end
+end
+

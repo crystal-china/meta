@@ -67,9 +67,8 @@ module Crystal::Meta
 
         if splat_index && i == splat_index
           io << "*"
-        else
-          io << arg
         end
+        io << arg
       end
       io << ')'
       if return_type = @return_type
