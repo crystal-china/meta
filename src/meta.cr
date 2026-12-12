@@ -2,6 +2,8 @@
   {% raise "meta cannot be used with --release. Remove or conditionally skip require \"meta\" before building." %}
 {% end %}
 
+require "awesome_print"
+
 module Crystal::Meta
   module AbstractType
   end
