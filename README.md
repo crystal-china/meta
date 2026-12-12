@@ -17,13 +17,14 @@ dependencies:
     github: crystal-china/meta
 ```
 
-Then:
+Run `shards install`, then:
 
 ```crystal
 require "meta"
 ```
 
-An explicit require enables meta's extensions to `Object` and `Class`.
+An explicit require enables meta's extensions to `Object` and `Class`, and loads
+the `awesome_print` dependency so `ap!` is available.
 Meta is for development only: loading it with `--release` raises a compile-time
 error, even when no reflection helper is called. This also applies to direct
 file inclusion and builds that enable debug symbols alongside `--release`.
@@ -67,6 +68,27 @@ The toggle is evaluated during compilation. Set it in the compiler's environment
 changing it in an already running application does not change the compiled
 methods. `CRYSTAL_META_ENABLED` controls the optional preloader, so an explicit
 `require "meta"` still loads meta regardless of that variable.
+
+## Local development through CRYSTAL_PATH
+
+When using a shared directory on `CRYSTAL_PATH`, expose both meta and its
+dependencies there. Linking only the meta repository does not make its internal
+`lib` directory searchable: a non-relative require uses the compiler's
+[configured search paths](https://crystal-lang.org/reference/latest/syntax_and_semantics/requiring_files.html).
+
+For example, with `/path/to/shared-lib` already on `CRYSTAL_PATH`:
+
+```bash
+cd /path/to/meta
+shards install
+ln -s /path/to/meta /path/to/shared-lib/meta
+ln -s /path/to/meta/lib/awesome_print /path/to/shared-lib/awesome_print
+```
+
+Keep `require "awesome_print"` in meta; consumers that install meta through
+Shards already get its dependency in their own `lib` directory. The shared
+directory needs the same arrangement, without hardcoding a dependency's install
+location in the source.
 
 ## Usage
 
@@ -169,19 +191,10 @@ Foo.new.all_methods
 # => Hash(String, Array(Crystal::Meta::AbstractMethod))
 ```
 
-For readable output, add the optional `awesome_print` shard to your application's
-dependencies alongside `meta`:
-
-```yaml
-dependencies:
-  awesome_print:
-    github: crystal-china/awesome_print
-```
-
+For readable output, use `ap!` from the `awesome_print` dependency loaded by meta.
 After `shards install`:
 
 ```crystal
-require "awesome_print"
 require "meta"
 
 class Foo
@@ -210,7 +223,8 @@ You can also paste `src/meta.cr` into a file at compile time:
 {{ read_file("/path/to/meta.cr").id }}
 ```
 
-This is useful when you want the helpers locally without adding a shard dependency.
+This lets you include meta without installing it as a shard. Its `awesome_print`
+dependency must still be available on `CRYSTAL_PATH`.
 
 ## Notes
 
