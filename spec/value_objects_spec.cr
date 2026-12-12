@@ -38,8 +38,26 @@ describe "Meta value objects" do
     method.args.map(&.to_s).should eq(["first : String", "rest : Int32 = 1"])
     method.splat_index.should eq(1)
     method.return_type.should eq("Bool")
+    method.double_splat.should be_nil
+    method.block_arg.should be_nil
+    method.accepts_block?.should be_false
+    method.visibility.should eq(:public)
+    method.free_vars.should be_empty
     method.to_s.should eq("def call(first : String, *rest : Int32 = 1) : Bool")
     method.inspect.should eq(method.to_s)
+  end
+
+  it "recognizes explicitly supplied block arguments" do
+    method = Crystal::Meta::Method.new(
+      name: "call",
+      args: [] of Crystal::Meta::Arg,
+      splat_index: nil,
+      return_type: nil,
+      block_arg: Crystal::Meta::Arg.new("block", "block", "Int32 -> String", nil)
+    )
+
+    method.accepts_block?.should be_true
+    method.to_s.should eq("def call(&block : Int32 -> String)")
   end
 
   it "formats arguments with internal names, restrictions, and defaults" do
@@ -49,4 +67,3 @@ describe "Meta value objects" do
     Crystal::Meta::Arg.new("limit", "limit", "Int32", "10").to_s.should eq("limit : Int32 = 10")
   end
 end
-

@@ -47,18 +47,29 @@ module Crystal::Meta
     getter args : Array(Arg)
     getter splat_index : Int32?
     getter return_type : String?
+    getter double_splat : Arg?
+    getter block_arg : Arg?
+    getter? accepts_block : Bool
+    getter visibility : Symbol
+    getter free_vars : Array(String)
 
     def initialize(
       @name : String,
       @args : Array(Arg),
       @splat_index : Int32?,
       @return_type : String?,
+      @double_splat : Arg? = nil,
+      @block_arg : Arg? = nil,
+      @accepts_block : Bool = !block_arg.nil?,
+      @visibility : Symbol = :public,
+      @free_vars : Array(String) = [] of String,
     )
     end
 
     def to_s(io : IO)
       splat_index = @splat_index
 
+      io << @visibility << ' ' unless @visibility == :public
       io << "def "
       io << @name
       io << '('
@@ -70,10 +81,25 @@ module Crystal::Meta
         end
         io << arg
       end
+      if double_splat = @double_splat
+        io << ", " unless @args.empty?
+        io << "**" << double_splat
+      end
+      if block_arg = @block_arg
+        io << ", " unless @args.empty? && @double_splat.nil?
+        io << '&' << block_arg
+      elsif @accepts_block
+        io << ", " unless @args.empty? && @double_splat.nil?
+        io << '&'
+      end
       io << ')'
       if return_type = @return_type
         io << " : "
         io << return_type
+      end
+      unless @free_vars.empty?
+        io << " forall "
+        @free_vars.join(io, ", ")
       end
     end
 
@@ -107,6 +133,52 @@ module Crystal::Meta
         io << " = " << default_value
       end
     end
+  end
+
+  # Internal conversion shared by instance, class, and top-level methods.
+  macro build_methods(type = nil, class_methods = false)
+    {% owner = type ? type.resolve : @top_level %}
+    {% owner = owner.class if class_methods %}
+    [
+      {% for method in owner.methods %}
+        Crystal::Meta::Method.new(
+          name: {{method.name.stringify}},
+          args: [
+            {% for arg in method.args %}
+              Crystal::Meta::Arg.new(
+                name: {{arg.name.stringify}},
+                internal_name: {{arg.internal_name.stringify}},
+                restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
+                default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
+              ),
+            {% end %}
+          ] of Crystal::Meta::Arg,
+          splat_index: {{method.splat_index}},
+          return_type: {{method.return_type.is_a?(Nop) ? "nil".id : method.return_type.stringify}},
+          {% for kind in [:double_splat, :block_arg] %}
+            {{kind.id}}:
+              {% arg = kind == :double_splat ? method.double_splat : method.block_arg %}
+              {% if arg.is_a?(Nop) %}
+                nil,
+              {% else %}
+                Crystal::Meta::Arg.new(
+                  name: {{arg.name.stringify}},
+                  internal_name: {{arg.internal_name.stringify}},
+                  restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
+                  default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
+                ),
+              {% end %}
+          {% end %}
+          accepts_block: {{method.accepts_block?}},
+          visibility: {{method.visibility}},
+          free_vars: [
+            {% for var in method.free_vars %}
+              {{var.stringify}},
+            {% end %}
+          ] of String,
+        ),
+      {% end %}
+    ] of Crystal::Meta::AbstractMethod
   end
 end
 
@@ -162,49 +234,17 @@ class Class
 
   def methods
     {% begin %}
-      [
-        {% for method in @type.methods %}
-          Crystal::Meta::Method.new(
-          name: {{method.name.stringify}},
-          args: [
-            {% for arg in method.args %}
-              Crystal::Meta::Arg.new(
-              name: {{arg.name.stringify}},
-              internal_name: {{arg.internal_name.stringify}},
-              restriction: {{arg.restriction ? arg.restriction.stringify : "nil".id}},
-              default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
-            ),
-            {% end %}
-          ] of Crystal::Meta::Arg,
-               splat_index: {{method.splat_index}},
-               return_type: {{method.return_type ? method.return_type.stringify : "nil".id}},
-        ),
-        {% end %}
-      ] of Crystal::Meta::AbstractMethod
+      {% unbound = @type.type_vars.any? { |var| var.is_a?(MacroId) } %}
+      {% type_name = @type.union? ? "Union(#{@type.union_types.join(", ").id})".id : @type.name(generic_args: !unbound) %}
+      Crystal::Meta.build_methods({{type_name}})
     {% end %}
   end
 
   def class_methods
     {% begin %}
-      [
-        {% for method in @type.class.methods %}
-          Crystal::Meta::Method.new(
-          name: {{method.name.stringify}},
-          args: [
-            {% for arg in method.args %}
-              Crystal::Meta::Arg.new(
-              name: {{arg.name.stringify}},
-              internal_name: {{arg.internal_name.stringify}},
-              restriction: {{arg.restriction ? arg.restriction.stringify : "nil".id}},
-              default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
-            ),
-            {% end %}
-          ] of Crystal::Meta::Arg,
-               splat_index: {{method.splat_index}},
-               return_type: {{method.return_type ? method.return_type.stringify : "nil".id}},
-        ),
-        {% end %}
-      ] of Crystal::Meta::AbstractMethod
+      {% unbound = @type.type_vars.any? { |var| var.is_a?(MacroId) } %}
+      {% type_name = @type.union? ? "Union(#{@type.union_types.join(", ").id})".id : @type.name(generic_args: !unbound) %}
+      Crystal::Meta.build_methods({{type_name}}, class_methods: true)
     {% end %}
   end
 end
@@ -273,27 +313,7 @@ class Object
 end
 
 def methods
-  {% begin %}
-    [
-      {% for method in @top_level.methods %}
-        Crystal::Meta::Method.new(
-        name: {{method.name.stringify}},
-        args: [
-          {% for arg in method.args %}
-            Crystal::Meta::Arg.new(
-            name: {{arg.name.stringify}},
-            internal_name: {{arg.internal_name.stringify}},
-            restriction: {{arg.restriction ? arg.restriction.stringify : "nil".id}},
-            default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
-          ),
-          {% end %}
-        ] of Crystal::Meta::Arg,
-             splat_index: {{method.splat_index}},
-             return_type: {{method.return_type ? method.return_type.stringify : "nil".id}},
-      ),
-      {% end %}
-    ] of Crystal::Meta::AbstractMethod
-  {% end %}
+  Crystal::Meta.build_methods
 end
 
 def pc(e)

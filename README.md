@@ -35,6 +35,13 @@ Foo.methods
 # => [def hello(name : String) : Nil]
 ```
 
+Each method exposes `double_splat` and `block_arg` as optional `Crystal::Meta::Arg`
+values, `accepts_block?` as a boolean, `visibility` as a symbol, and `free_vars`
+as an array of names from `forall`. Signatures include these details when printed.
+When a method accepts a block without a named block argument, `accepts_block?`
+is `true` and `block_arg` is `nil`; its printed signature shows `&`.
+Type restrictions and return types contain the declared expressions as strings.
+
 ```crystal
 Foo.new.methods
 Foo.new.instance_vars
