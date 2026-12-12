@@ -115,7 +115,11 @@ class Class
     {% begin %}
       [
         {% for type in @type.subclasses %}
-          Crystal::Meta::Type.new({{type.name(generic_args: false)}}),
+          {% unbound = type.type_vars.any? { |var| var.is_a?(MacroId) } %}
+          {% type_name = type.name(generic_args: !unbound) %}
+          # Only templates need their unbound type variables omitted.
+          # The cast normalizes generic class values for the Type wrapper.
+          Crystal::Meta::Type.new({{type_name}}.as({{type_name}}.class)),
         {% end %}
       ] of Crystal::Meta::AbstractType
     {% end %}

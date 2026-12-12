@@ -52,6 +52,11 @@ Foo.ancestors
 Foo.includers
 ```
 
+Subclass helpers preserve concrete generic arguments. For example,
+`Parent(Int32).subclasses` can return `Child(Int32)`, and `all_subclasses`
+only follows descendants of that specialization. Querying an uninstantiated
+generic class such as `Parent` preserves subclass templates such as `Child(T)`.
+
 `all_methods` returns methods grouped by the class or module they come from:
 
 ```crystal

@@ -1,0 +1,33 @@
+require "spec"
+require "../src/meta"
+
+describe "Method default values" do
+  it "preserves false and nil defaults in instance methods" do
+    MetaSpecDefaults.methods.find { |method| method.name == "with_defaults" }.not_nil!.to_s.should eq(
+      "def with_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = \"\")"
+    )
+  end
+
+  it "preserves false and nil defaults in class methods" do
+    MetaSpecDefaults.class_methods.find { |method| method.name == "with_defaults" }.not_nil!.to_s.should eq(
+      "def with_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = \"\")"
+    )
+  end
+
+  it "preserves false and nil defaults in top-level methods" do
+    methods.find { |method| method.name == "meta_spec_defaults" }.not_nil!.to_s.should eq(
+      "def meta_spec_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = \"\")"
+    )
+  end
+end
+
+class MetaSpecDefaults
+  def with_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = "")
+  end
+
+  def self.with_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = "")
+  end
+end
+
+def meta_spec_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = "")
+end
