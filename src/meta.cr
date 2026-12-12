@@ -108,7 +108,9 @@ module Crystal::Meta
 
   struct Arg
     getter name : String
+    getter internal_name : String
     getter restriction : String?
+    getter default_value : String?
 
     def initialize(
       @name : String,

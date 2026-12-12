@@ -114,6 +114,7 @@ describe "Method signatures" do
     method = MetaSpecSignatures.methods.find { |method| method.name == "renamed" }.not_nil!
 
     method.args.first.name.should eq("external")
+    method.args.first.internal_name.should eq("internal")
     method.args.first.restriction.should eq("String")
     method.to_s.should eq("def renamed(external internal : String)")
   end

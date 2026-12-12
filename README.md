@@ -42,6 +42,10 @@ When a method accepts a block without a named block argument, `accepts_block?`
 is `true` and `block_arg` is `nil`; its printed signature shows `&`.
 Type restrictions and return types contain the declared expressions as strings.
 
+Arguments expose `name`, `internal_name`, `restriction`, and `default_value`.
+Default values contain source text: a missing default is `nil`, while an explicit
+`= nil` default is the string `"nil"` and `= false` is the string `"false"`.
+
 ```crystal
 Foo.new.methods
 Foo.new.instance_vars
