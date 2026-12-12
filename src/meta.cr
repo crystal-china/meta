@@ -168,7 +168,7 @@ class Class
               name: {{arg.name.stringify}},
               internal_name: {{arg.internal_name.stringify}},
               restriction: {{arg.restriction ? arg.restriction.stringify : "nil".id}},
-              default_value: {{arg.default_value ? arg.default_value.stringify : "nil".id}},
+              default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
             ),
             {% end %}
           ] of Crystal::Meta::Arg,
@@ -192,7 +192,7 @@ class Class
               name: {{arg.name.stringify}},
               internal_name: {{arg.internal_name.stringify}},
               restriction: {{arg.restriction ? arg.restriction.stringify : "nil".id}},
-              default_value: {{arg.default_value ? arg.default_value.stringify : "nil".id}},
+              default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
             ),
             {% end %}
           ] of Crystal::Meta::Arg,
@@ -280,7 +280,7 @@ def methods
             name: {{arg.name.stringify}},
             internal_name: {{arg.internal_name.stringify}},
             restriction: {{arg.restriction ? arg.restriction.stringify : "nil".id}},
-            default_value: {{arg.default_value ? arg.default_value.stringify : "nil".id}},
+            default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
           ),
           {% end %}
         ] of Crystal::Meta::Arg,
