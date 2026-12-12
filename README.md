@@ -42,6 +42,11 @@ When a method accepts a block without a named block argument, `accepts_block?`
 is `true` and `block_arg` is `nil`; its printed signature shows `&`.
 Type restrictions and return types contain the declared expressions as strings.
 
+Methods also expose `filename : String?` and `line_number : Int32?` from the
+compiler's source metadata. Line numbers start at 1. Either field can be `nil`
+when its location is unknown; generated methods may refer to a macro expansion.
+These fields are separate from the printed signature.
+
 Arguments expose `name`, `internal_name`, `restriction`, and `default_value`.
 Default values contain source text: a missing default is `nil`, while an explicit
 `= nil` default is the string `"nil"` and `= false` is the string `"false"`.

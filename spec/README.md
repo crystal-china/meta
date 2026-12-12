@@ -15,6 +15,8 @@ The regression tests for the six fixes are:
 `all_methods_spec.cr` covers owner grouping, overrides, mixins, and module
 exclusion. `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
+`source_locations_spec.cr` checks that reported file and line locations point
+to the fixture declarations, without hardcoding absolute paths or line numbers.
 
 Use types defined in the specs for precise assertions. Check only their relevant
 members when the compiler can add generated methods. Standard-library smoke

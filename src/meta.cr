@@ -50,6 +50,8 @@ module Crystal::Meta
     getter? accepts_block : Bool
     getter visibility : Symbol
     getter free_vars : Array(String)
+    getter filename : String?
+    getter line_number : Int32?
 
     def initialize(
       @name : String,
@@ -61,6 +63,8 @@ module Crystal::Meta
       @accepts_block : Bool = !block_arg.nil?,
       @visibility : Symbol = :public,
       @free_vars : Array(String) = [] of String,
+      @filename : String? = nil,
+      @line_number : Int32? = nil,
     )
     end
 
@@ -176,6 +180,8 @@ module Crystal::Meta
               {{var.stringify}},
             {% end %}
           ] of String,
+          filename: {{method.filename}},
+          line_number: {{method.line_number}},
         ),
       {% end %}
     ] of Crystal::Meta::AbstractMethod

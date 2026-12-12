@@ -43,6 +43,8 @@ describe "Meta value objects" do
     method.accepts_block?.should be_false
     method.visibility.should eq(:public)
     method.free_vars.should be_empty
+    method.filename.should be_nil
+    method.line_number.should be_nil
     method.to_s.should eq("def call(first : String, *rest : Int32 = 1) : Bool")
     method.inspect.should eq(method.to_s)
   end
