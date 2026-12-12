@@ -68,6 +68,54 @@ describe "Meta loading boundaries" do
     success.should be_true, output
   end
 
+  it "loads the checkout's dependency with only meta symlinked on the search path" do
+    [false, true].each do |preloader|
+      source = preloader ? meta_spec_enabled_source : "require \"meta\"\n" + meta_spec_enabled_source
+      success, output = meta_spec_compile_loading(source, enabled: "true", preloader: preloader, dependency_layout: :checkout, shared_link: true)
+
+      success.should be_true, output
+    end
+  end
+
+  it "prefers the consumer's dependency over the checkout's copy in every require layout" do
+    [:shard, :flat, :nested].each do |layout|
+      source = "require \"meta\"\nrequire \"awesome_print\"\n" + meta_spec_enabled_source
+      success, output = meta_spec_compile_loading(source, preloader: false, dependency_layout: :both, shared_link: true, require_layout: layout)
+
+      success.should be_true, output
+    end
+  end
+
+  it "uses the compiler's default search paths when CRYSTAL_PATH is unset" do
+    source = "require \"./lib/meta/src/meta\"\n" + meta_spec_enabled_source
+    success, output = meta_spec_compile_loading(source, preloader: false, default_search_path: true)
+
+    success.should be_true, output
+  end
+
+  it "reports errors in the consumer's dependency instead of falling back to a different copy" do
+    success, output = meta_spec_compile_loading("require \"meta\"", preloader: false, dependency_layout: :broken_consumer, shared_link: true)
+
+    success.should be_false
+    output.should contain("consumer awesome_print is broken")
+  end
+
+  it "explains how to install awesome_print when neither location has it" do
+    success, output = meta_spec_compile_loading("require \"meta\"", preloader: false, dependency_layout: :missing, shared_link: true)
+
+    success.should be_false
+    output.should contain("meta requires awesome_print")
+    output.should contain("shards install")
+  end
+
+  it "does not require awesome_print when preloading is disabled or skipped in release mode" do
+    [{nil, false}, {"true", true}].each do |enabled, release|
+      success, output = meta_spec_compile_loading(meta_spec_disabled_source, enabled: enabled, release: release, dependency_layout: :missing, shared_link: true)
+
+      success.should be_true, output
+    end
+  end
+
   it "rejects direct file inclusion in release mode" do
     path = File.expand_path("../src/meta.cr", __DIR__)
     source = "{{ read_file(#{path.inspect}).id }}"
@@ -131,18 +179,44 @@ private def meta_spec_enabled_source
   CRYSTAL
 end
 
-private def meta_spec_compile_loading(source : String, *, enabled : String? = nil, release : Bool = false, debug : Bool = false, preloader : Bool = true, prelude_via_env : Bool = false, lucky_env : String? = nil, macro_program : String? = nil)
+private def meta_spec_compile_loading(source : String, *, enabled : String? = nil, release : Bool = false, debug : Bool = false, preloader : Bool = true, prelude_via_env : Bool = false, lucky_env : String? = nil, macro_program : String? = nil, dependency_layout : Symbol = :consumer, shared_link : Bool = false, require_layout : Symbol = :shard, default_search_path : Bool = false)
   directory = File.tempname("meta-loading", nil)
   Dir.mkdir(directory, 0o700)
 
   begin
-    # Exercise the same require layout as an installed shard.
-    shard = File.join(directory, "lib", "meta")
+    consumer = shared_link ? File.join(directory, "consumer") : directory
+    FileUtils.mkdir_p(consumer)
+    search_path = shared_link ? File.join(directory, "shared libraries") : "lib"
+    shard = shared_link ? File.join(directory, "checkout") : File.join(directory, "lib", "meta")
     FileUtils.mkdir_p(shard)
     FileUtils.cp_r(File.expand_path("../src", __DIR__), File.join(shard, "src"))
-    dependency = File.join(directory, "lib", "awesome_print")
-    FileUtils.mkdir_p(dependency)
-    FileUtils.cp_r(File.expand_path("../lib/awesome_print/src", __DIR__), File.join(dependency, "src"))
+    if shared_link
+      Dir.mkdir(search_path)
+      File.symlink(shard, File.join(search_path, "meta"))
+    end
+
+    normal_path = File.join(consumer, "lib")
+    if dependency_layout.in?(:consumer, :both, :broken_consumer)
+      destination = case require_layout
+                    when :flat   then normal_path
+                    when :nested then File.join(normal_path, "awesome_print")
+                    else              File.join(normal_path, "awesome_print", "src")
+                    end
+      FileUtils.mkdir_p(destination)
+      FileUtils.cp_r(File.expand_path("../lib/awesome_print/src", __DIR__) + "/.", destination)
+      if dependency_layout == :broken_consumer
+        File.write(File.join(destination, "awesome_print.cr"), %({% raise "consumer awesome_print is broken" %}))
+      end
+    end
+    if dependency_layout.in?(:checkout, :both, :broken_consumer)
+      destination = File.join(shard, "lib", "awesome_print", "src")
+      FileUtils.mkdir_p(destination)
+      if dependency_layout == :both
+        File.write(File.join(destination, "awesome_print.cr"), %({% raise "meta's local awesome_print must not be loaded" %}))
+      else
+        FileUtils.cp_r(File.expand_path("../lib/awesome_print/src", __DIR__) + "/.", destination)
+      end
+    end
     compiler = ENV["CRYSTAL_SPEC_COMPILER_BIN"]? || "crystal"
     env = ENV.to_h
     env["CRYSTAL_OPTS"] = ""
@@ -156,7 +230,9 @@ private def meta_spec_compile_loading(source : String, *, enabled : String? = ni
     paths = IO::Memory.new
     status = Process.run(compiler, ["env", "CRYSTAL_PATH"], env: env, clear_env: true, output: paths)
     raise "Cannot determine compiler search paths" unless status.success?
-    env["CRYSTAL_PATH"] = ["lib", paths.to_s.strip].join(Process::PATH_DELIMITER)
+    unless default_search_path
+      env["CRYSTAL_PATH"] = [search_path, normal_path, paths.to_s.strip].join(Process::PATH_DELIMITER)
+    end
 
     path = File.join(directory, "probe.cr")
     File.write(path, source)
@@ -172,7 +248,7 @@ private def meta_spec_compile_loading(source : String, *, enabled : String? = ni
     args << "--release" if release
     args << "--debug" if debug
     output = IO::Memory.new
-    status = Process.run(compiler, args, env: env, clear_env: true, chdir: directory, output: output, error: output)
+    status = Process.run(compiler, args, env: env, clear_env: true, chdir: consumer, output: output, error: output)
     {status.success?, output.to_s}
   ensure
     FileUtils.rm_rf(directory)

@@ -45,8 +45,10 @@ export CRYSTAL_OPTS="${CRYSTAL_OPTS:+$CRYSTAL_OPTS }--prelude meta/prelude"
 export CRYSTAL_META_ENABLED=true
 ```
 
-This applies to `crystal run`, `crystal build`, `crystal spec`, and compiler
-processes started by tools such as `lucky dev`. The entry point must be available
+This applies to `crystal run`, `crystal build`, and compiler processes started by
+tools such as `lucky dev`. Crystal 1.22.3's `spec` command does not accept
+`--prelude`; omit that option from `CRYSTAL_OPTS` when running specs and explicitly
+require meta in tests that need it. The entry point must be available
 on `CRYSTAL_PATH`, either through an installed shard or your local source path.
 For a local copy, keep both `meta.cr` and `meta/prelude.cr` under the same search
 path root, preserving their relative layout.
@@ -71,10 +73,8 @@ methods. `CRYSTAL_META_ENABLED` controls the optional preloader, so an explicit
 
 ## Local development through CRYSTAL_PATH
 
-When using a shared directory on `CRYSTAL_PATH`, expose both meta and its
-dependencies there. Linking only the meta repository does not make its internal
-`lib` directory searchable: a non-relative require uses the compiler's
-[configured search paths](https://crystal-lang.org/reference/latest/syntax_and_semantics/requiring_files.html).
+When using a shared directory on `CRYSTAL_PATH`, install the dependencies in
+your meta checkout and link only that checkout into the shared directory.
 
 For example, with `/path/to/shared-lib` already on `CRYSTAL_PATH`:
 
@@ -82,13 +82,18 @@ For example, with `/path/to/shared-lib` already on `CRYSTAL_PATH`:
 cd /path/to/meta
 shards install
 ln -s /path/to/meta /path/to/shared-lib/meta
-ln -s /path/to/meta/lib/awesome_print /path/to/shared-lib/awesome_print
 ```
 
-Keep `require "awesome_print"` in meta; consumers that install meta through
-Shards already get its dependency in their own `lib` directory. The shared
-directory needs the same arrangement, without hardcoding a dependency's install
-location in the source.
+Meta first checks the compiler's
+[configured search paths](https://crystal-lang.org/reference/latest/syntax_and_semantics/requiring_files.html)
+for awesome_print. If available, it uses the normal `require "awesome_print"`,
+preserving the consumer's dependency choice. Otherwise, it falls back to
+`lib/awesome_print/src/awesome_print.cr` relative to the meta checkout. No separate
+awesome_print link or additional search path is needed.
+
+If neither location has the dependency, compilation reports where to run
+`shards install`. Errors in a dependency found on the normal search path are
+reported directly; they do not trigger a fallback to another copy.
 
 ## Usage
 

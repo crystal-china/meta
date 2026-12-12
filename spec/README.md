@@ -26,8 +26,12 @@ to the fixture declarations, without hardcoding absolute paths or line numbers.
 `loading_spec.cr` launches isolated compiler processes to check disabled and
 enabled preloading, release skipping, and rejection of explicit release requires.
 It also runs a real macro `run` program to verify that development preloading
-does not break the compiler's release-mode macro helpers. The fixtures copy both
-meta and awesome_print into the consumer's `lib` directory. It uses
+does not break the compiler's release-mode macro helpers. Dependency fixtures
+cover normal shard installation and a shared search path containing only a meta
+symlink, with awesome_print installed inside the linked checkout. They check
+consumer precedence in all three bare-require layouts, default compiler paths,
+missing dependencies, and propagation of errors from the consumer's copy. The
+shared directory includes spaces to exercise path handling. It uses
 `CRYSTAL_SPEC_COMPILER_BIN` supplied by the spec runner, with `crystal` on `PATH`
 as a fallback. Child processes clear inherited preload options and toggles so
 the loading tests are independent of personal shell configuration.
