@@ -40,7 +40,34 @@ values, `accepts_block?` as a boolean, `visibility` as a symbol, and `free_vars`
 as an array of names from `forall`. Signatures include these details when printed.
 When a method accepts a block without a named block argument, `accepts_block?`
 is `true` and `block_arg` is `nil`; its printed signature shows `&`.
-Type restrictions and return types contain the declared expressions as strings.
+
+`Arg#restriction` and `Method#return_type` contain the type expressions written
+in the declaration, as strings. An omitted annotation produces `nil`, even when
+the compiler can infer a concrete type. Generic parameters retain their declared
+names: inspecting `TypedExample(Int32)` still reports `"T"` for annotations
+written as `T`.
+
+```crystal
+class TypedExample(T)
+  def echo(value : T) : T
+    value
+  end
+
+  def inferred(value)
+    value
+  end
+end
+
+TypedExample(Int32).new.echo(1) # => 1
+declared = TypedExample(Int32).methods.find { |method| method.name == "echo" }.not_nil!
+declared.args.first.restriction # => "T"
+declared.return_type            # => "T"
+
+TypedExample(Int32).new.inferred(1) # => 1
+inferred = TypedExample(Int32).methods.find { |method| method.name == "inferred" }.not_nil!
+inferred.args.first.restriction # => nil
+inferred.return_type            # => nil
+```
 
 Methods also expose `filename : String?` and `line_number : Int32?` from the
 compiler's source metadata. Line numbers start at 1. Either field can be `nil`
@@ -133,8 +160,9 @@ This is useful when you want the helpers locally without adding a shard dependen
 
 ## Notes
 
-These helpers rely on Crystal macro metadata, so they are mostly useful at compile time and may not
-behave like runtime reflection in dynamic languages.
+These helpers collect metadata while Crystal compiles your program. You can call
+them in ordinary runtime code to read that metadata as arrays, hashes, and value
+objects. The results describe declarations available during compilation.
 
 See [spec/meta_spec.cr](spec/meta_spec.cr) for more examples.
 
