@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spec:
+    name: Crystal ${{ matrix.crystal }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crystal: ["1.16.3", "latest"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: ${{ matrix.crystal }}
+          shards: false
+      - run: crystal --version
+      - run: crystal spec
+      - name: Check formatting
+        if: matrix.crystal == 'latest'
+        run: crystal tool format --check src spec

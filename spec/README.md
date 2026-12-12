@@ -1,6 +1,11 @@
 Run the full suite with `crystal spec`, or an individual file with
 `crystal spec spec/subclasses_spec.cr`.
 
+CI runs the suite on the minimum supported Crystal version, `1.16.3`, and the
+latest stable release. Formatting is checked only on the latest release to avoid
+requiring identical formatter output across compiler versions. The tests use
+only the standard library, so running them does not require `shards install`.
+
 The regression tests for the six fixes are:
 
 | Behavior | Spec |
