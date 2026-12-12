@@ -201,7 +201,7 @@ class Class
     {% if @type.includers.size > 0 %}
       {{ @type.includers.map &.stringify }}
     {% else %}
-      {{ [""] }}
+      [] of String
     {% end %}
   end
 
@@ -209,7 +209,7 @@ class Class
     {% if @type.constants.size > 0 %}
       {{ @type.constants.map &.stringify }}
     {% else %}
-      {{ [""] }}
+      [] of String
     {% end %}
   end
 
@@ -217,7 +217,7 @@ class Class
     {% if @type.ancestors.size > 0 %}
       {{ @type.ancestors.map &.stringify }}
     {% else %}
-      {{ [""] }}
+      [] of String
     {% end %}
   end
 

@@ -13,7 +13,7 @@ describe "Meta" do
 
   it "should return all constant define in a class" do
     Foo.constants.should eq ["A"]
-    Bar.constants.should eq [""]
+    Bar.constants.should eq [] of String
   end
 
   it "should return ancestors of a class" do

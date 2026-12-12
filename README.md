@@ -59,6 +59,9 @@ Foo.ancestors
 Foo.includers
 ```
 
+`constants`, `includers`, and `ancestors` return `Array(String)`, using an empty
+array when no entries exist.
+
 Subclass helpers preserve concrete generic arguments. For example,
 `Parent(Int32).subclasses` can return `Child(Int32)`, and `all_subclasses`
 only follows descendants of that specialization. Querying an uninstantiated
