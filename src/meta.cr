@@ -347,3 +347,23 @@ end
 def methods
   Crystal::Meta.build_methods
 end
+
+module Crystal::Meta::Kernel
+  # Lists this shard's public reflection helpers and its printer.
+  private def meta_help : Nil
+    helpers = {
+      "Top-level" => ::methods,
+      "Object"    => ::Object.methods,
+      "Class"     => ::Class.methods,
+    }.transform_values do |entries|
+      entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public }.sort_by(&.name)
+      entries.map { |entry| entry.as(Crystal::Meta::AbstractMethod | String) }
+    end
+    helpers["awesome_print"] = ["macro ap!(*args, file = __FILE__, line = __LINE__, **options)"] of Crystal::Meta::AbstractMethod | String
+
+    ap! helpers
+    nil
+  end
+end
+
+include Crystal::Meta::Kernel

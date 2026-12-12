@@ -97,6 +97,19 @@ reported directly; they do not trigger a fallback to another copy.
 
 ## Usage
 
+Call `meta_help` to print all public reflection helpers, grouped by top-level,
+`Object`, and `Class` entry points:
+
+```crystal
+meta_help
+```
+
+This private method in `Crystal::Meta::Kernel` is included at the top level and
+callable without a receiver, including inside instance methods. It uses `ap!` to
+print signatures from meta's source metadata, so the list follows the loaded
+version without including standard-library or application methods. The `ap!`
+macro from awesome_print is also listed explicitly.
+
 ```crystal
 class Foo
   def hello(name : String) : Nil

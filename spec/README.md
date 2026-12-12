@@ -23,6 +23,9 @@ exclusion. `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
 `source_locations_spec.cr` checks that reported file and line locations point
 to the fixture declarations, without hardcoding absolute paths or line numbers.
+`help_spec.cr` checks the private help entry point, receiver groups, supported
+signatures, and exclusion of unrelated methods. It captures awesome_print output
+and ignores ANSI colors without snapshotting formatting or source locations.
 `loading_spec.cr` launches isolated compiler processes to check disabled and
 enabled preloading, release skipping, and rejection of explicit release requires.
 It also runs a real macro `run` program to verify that development preloading
