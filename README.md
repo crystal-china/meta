@@ -23,6 +23,48 @@ Then:
 require "meta"
 ```
 
+An explicit require enables meta's extensions to `Object` and `Class`.
+Meta is for development only: loading it with `--release` raises a compile-time
+error, even when no reflection helper is called. This also applies to direct
+file inclusion and builds that enable debug symbols alongside `--release`.
+
+## Environment-controlled loading
+
+The optional `meta/prelude` entry point loads Crystal's standard prelude, then
+requires meta only when the compiler's environment has `CRYSTAL_META_ENABLED=true`.
+Unset, empty, or other values leave meta's types and extensions unloaded.
+
+To make it available across normal Crystal development, configure your personal
+shell once, preserving existing compiler options:
+
+```bash
+export CRYSTAL_OPTS="${CRYSTAL_OPTS:+$CRYSTAL_OPTS }--prelude meta/prelude"
+export CRYSTAL_META_ENABLED=true
+```
+
+This applies to `crystal run`, `crystal build`, `crystal spec`, and compiler
+processes started by tools such as `lucky dev`. The entry point must be available
+on `CRYSTAL_PATH`, either through an installed shard or your local source path.
+For a local copy, keep both `meta.cr` and `meta/prelude.cr` under the same search
+path root, preserving their relative layout.
+
+```bash
+crystal run app.cr                     # meta enabled
+crystal build app.cr --release         # compile-time error: meta is loaded
+CRYSTAL_META_ENABLED=false crystal build app.cr --release
+# Allowed when app.cr and its dependencies do not explicitly require meta.
+```
+
+Release compilation never silently disables an enabled meta. Every actual load
+of `meta.cr` checks the release flag, independently of `CRYSTAL_META_ENABLED` and
+`LUCKY_ENV`. You can use your own compile-time `LUCKY_ENV` condition to decide
+whether to require meta; the release guard still applies if it is loaded.
+
+The toggle is evaluated during compilation. Set it in the compiler's environment;
+changing it in an already running application does not change the compiled
+methods. `CRYSTAL_META_ENABLED` controls the optional preloader, so an explicit
+`require "meta"` still loads meta regardless of that variable.
+
 ## Usage
 
 ```crystal

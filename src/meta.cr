@@ -1,3 +1,7 @@
+{% if flag?(:release) %}
+  {% raise "meta cannot be used with --release. Remove or conditionally skip require \"meta\" before building." %}
+{% end %}
+
 module Crystal::Meta
   module AbstractType
   end
