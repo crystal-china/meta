@@ -268,14 +268,12 @@ class Object
     else
       superklass = self.superclass
 
-      until superklass == Object
+      while superklass
         a[superklass.to_s] = superklass.methods
 
         superklass = superklass.superclass
       end
     end
-
-    a["Object"] = Object.methods
 
     a
   end
@@ -290,9 +288,9 @@ class Object
     a
   end
 
-  def superclass : Class
+  def superclass
     {% if @type.superclass.nil? %}
-      Object
+      nil
     {% else %}
       {{ @type.superclass }}
     {% end %}
@@ -303,12 +301,12 @@ class Object
 
     superklass = self.superclass
 
-    until superklass == Object
+    while superklass
       a << superklass.to_s
       superklass = superklass.superclass
     end
 
-    a << "Object"
+    a
   end
 end
 

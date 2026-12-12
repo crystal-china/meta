@@ -50,6 +50,10 @@ Foo.new.superclasses
 Foo.new.all_methods
 ```
 
+`superclass` returns `nil` when there is no superclass, including for `Object`
+and modules. `superclasses` lists the superclass names through `Object`, or
+returns an empty `Array(String)` when there is no superclass.
+
 ```crystal
 Foo.subclasses
 Foo.all_subclasses
