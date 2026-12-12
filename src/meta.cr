@@ -5,6 +5,8 @@ module Crystal::Meta
   struct Type(T)
     include AbstractType
 
+    getter type : T
+
     def initialize(@type : T)
     end
 
@@ -30,10 +32,6 @@ module Crystal::Meta
 
     def ==(other : Type)
       @type == other.@type
-    end
-
-    def ==(other : Class)
-      @type == other
     end
   end
 

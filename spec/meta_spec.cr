@@ -3,8 +3,8 @@ require "../src/meta"
 
 describe "Meta" do
   it "should return all sub classes" do
-    Foo.subclasses.should eq [Bar, Baz]
-    Foo.all_subclasses.should eq [Bar, Baz, End]
+    Foo.subclasses.should eq [Crystal::Meta::Type.new(Bar), Crystal::Meta::Type.new(Baz)]
+    Foo.all_subclasses.should eq [Crystal::Meta::Type.new(Bar), Crystal::Meta::Type.new(Baz), Crystal::Meta::Type.new(End)]
   end
 
   it "should return class methods defined on the class" do

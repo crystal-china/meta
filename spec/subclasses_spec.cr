@@ -27,7 +27,7 @@ describe "Class subclass introspection" do
   it "retains the generic instance when querying a returned type" do
     child = MetaSpecGenericParent(String).subclasses.first
 
-    (child == MetaSpecGenericChild(String)).should be_true
+    (child.type == MetaSpecGenericChild(String)).should be_true
     child.all_subclasses.map(&.name).should eq(["MetaSpecStringGrandchild"])
   end
 

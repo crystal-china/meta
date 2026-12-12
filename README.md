@@ -71,6 +71,16 @@ Subclass helpers preserve concrete generic arguments. For example,
 only follows descendants of that specialization. Querying an uninstantiated
 generic class such as `Parent` preserves subclass templates such as `Child(T)`.
 
+`subclasses` and `all_subclasses` return `Crystal::Meta::Type` wrappers. Wrappers
+compare equal when they wrap the same class. Use `.type` to access the native
+class for explicit comparisons; comparing a wrapper directly with a class returns
+`false`.
+
+```crystal
+wrapped = Crystal::Meta::Type.new(String)
+wrapped.type == String # => true
+```
+
 `all_methods` returns methods grouped by the class or module they come from:
 
 ```crystal

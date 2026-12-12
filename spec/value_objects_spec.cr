@@ -10,7 +10,7 @@ describe "Meta value objects" do
     string_type.to_s.should eq("String")
     string_type.inspect.should eq("String")
     string_type.should eq(other_string_type)
-    string_type.should eq(String)
+    string_type.type.should eq(String)
   end
 
   it "formats method signatures with arguments, splats, defaults, and return types" do
