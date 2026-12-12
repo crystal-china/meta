@@ -124,11 +124,20 @@ Foo.new.all_methods
 # => Hash(String, Array(Crystal::Meta::AbstractMethod))
 ```
 
-Use `awesome_print` for readable output:
+For readable output, add the optional `awesome_print` shard to your application's
+dependencies alongside `meta`:
+
+```yaml
+dependencies:
+  awesome_print:
+    github: crystal-china/awesome_print
+```
+
+After `shards install`:
 
 ```crystal
 require "awesome_print"
-require "./src/meta"
+require "meta"
 
 class Foo
   def foo; end

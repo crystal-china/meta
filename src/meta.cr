@@ -319,7 +319,3 @@ end
 def methods
   Crystal::Meta.build_methods
 end
-
-def pc(e)
-  pp!(e, e.class, typeof(e))
-end
