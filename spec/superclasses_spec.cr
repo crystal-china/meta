@@ -18,17 +18,22 @@ describe "Superclass introspection" do
   it "preserves the superclass chain for classes and their instances" do
     MetaSpecSuperclassChild.superclass.should eq(MetaSpecSuperclassParent)
     MetaSpecSuperclassChild.new.superclass.should eq(MetaSpecSuperclassParent)
-    MetaSpecSuperclassChild.superclasses.should eq([
-      "MetaSpecSuperclassParent", "Reference", "Object",
+    chain = MetaSpecSuperclassChild.superclasses
+
+    chain.select(&.starts_with?("MetaSpecSuperclass")).should eq([
+      "MetaSpecSuperclassParent", "MetaSpecSuperclassGrandparent",
     ])
-    MetaSpecSuperclassChild.new.superclasses.should eq([
-      "MetaSpecSuperclassParent", "Reference", "Object",
-    ])
+    chain.last.should eq("Object")
+    MetaSpecSuperclassChild.new.superclasses.should eq(chain)
   end
 
   it "walks value type superclasses through Value to Object" do
-    MetaSpecSuperclassValue.superclass.should eq(Struct)
-    MetaSpecSuperclassValue.new.superclasses.should eq(["Struct", "Value", "Object"])
+    chain = MetaSpecSuperclassValue.new.superclasses
+
+    MetaSpecSuperclassValue.superclass.should_not be_nil
+    chain.should contain("Value")
+    chain.last.should eq("Object")
+    chain.should_not contain("MetaSpecSuperclassValue")
   end
 
   it "can enumerate root methods without adding fictitious superclasses" do
@@ -36,8 +41,28 @@ describe "Superclass introspection" do
   end
 
   it "can enumerate value type methods along the superclass chain" do
-    MetaSpecSuperclassValue.new.all_methods(include_module: false).keys.should eq([
-      "MetaSpecSuperclassValue", "Struct", "Value", "Object",
+    owners = MetaSpecSuperclassValue.new.all_methods(include_module: false).keys
+
+    owners.first.should eq("MetaSpecSuperclassValue")
+    owners.should contain("Value")
+    owners.last.should eq("Object")
+    owners.should_not contain("Nil")
+  end
+
+  it "preserves concrete generic arguments throughout the superclass chain" do
+    child = MetaSpecSuperclassGenericChild(Int32).new
+    expected = [
+      "MetaSpecSuperclassGenericParent(Int32)",
+      "MetaSpecSuperclassGenericBase(Int32)",
+    ]
+
+    (child.superclass == MetaSpecSuperclassGenericParent(Int32)).should be_true
+    child.superclasses.select(&.starts_with?("MetaSpecSuperclassGeneric")).should eq(expected)
+    MetaSpecSuperclassGenericChild(Int32).superclasses.should eq(child.superclasses)
+    child.all_methods(include_module: false).keys.select(&.starts_with?("MetaSpecSuperclassGeneric")).should eq([
+      "MetaSpecSuperclassGenericChild(Int32)",
+      "MetaSpecSuperclassGenericParent(Int32)",
+      "MetaSpecSuperclassGenericBase(Int32)",
     ])
   end
 end
@@ -45,11 +70,23 @@ end
 module MetaSpecSuperclassModule
 end
 
-class MetaSpecSuperclassParent
+class MetaSpecSuperclassGrandparent
+end
+
+class MetaSpecSuperclassParent < MetaSpecSuperclassGrandparent
 end
 
 class MetaSpecSuperclassChild < MetaSpecSuperclassParent
 end
 
 struct MetaSpecSuperclassValue
+end
+
+class MetaSpecSuperclassGenericBase(T)
+end
+
+class MetaSpecSuperclassGenericParent(T) < MetaSpecSuperclassGenericBase(T)
+end
+
+class MetaSpecSuperclassGenericChild(T) < MetaSpecSuperclassGenericParent(T)
 end

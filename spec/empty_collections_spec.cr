@@ -22,6 +22,13 @@ describe "Empty metadata collections" do
     ancestors.should be_a(Array(String))
     ancestors.should be_empty
   end
+
+  it "returns a typed empty method array for a module without definitions" do
+    methods = MetaSpecEmptyMetadata.methods
+
+    methods.should be_a(Array(Crystal::Meta::AbstractMethod))
+    methods.should be_empty
+  end
 end
 
 module MetaSpecEmptyMetadata

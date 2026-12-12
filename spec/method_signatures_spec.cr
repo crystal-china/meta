@@ -79,6 +79,59 @@ describe "Method signatures" do
     Comparable.methods.map(&.name).should contain("<")
     (Int32 | String).methods.should be_empty
   end
+
+  it "retains all overloads through each method entry point" do
+    [
+      {MetaSpecSignatures.methods, "overloaded"},
+      {MetaSpecSignatures.class_methods, "overloaded"},
+      {methods, "meta_spec_overloaded"},
+    ].each do |method_list, name|
+      signatures = method_list.select { |method| method.name == name }.map do |method|
+        {method.args.first.restriction.not_nil!, method.return_type.not_nil!}
+      end
+
+      signatures.sort.should eq([{"Int32", "Int32"}, {"String", "String"}])
+    end
+  end
+
+  it "preserves keyword-only arguments and their false and nil defaults" do
+    method = MetaSpecSignatures.methods.find { |method| method.name == "keyword_only" }.not_nil!
+
+    method.splat_index.should eq(0)
+    method.to_s.should eq("def keyword_only(*, enabled = false, tag = nil)")
+  end
+
+  it "preserves a typed splat at the first argument position" do
+    method = MetaSpecSignatures.methods.find { |method| method.name == "rest_only" }.not_nil!
+
+    method.splat_index.should eq(0)
+    method.args.map(&.name).should eq(["values"])
+    method.args.first.restriction.should eq("Int32")
+    method.to_s.should eq("def rest_only(*values : Int32)")
+  end
+
+  it "preserves external and internal argument names" do
+    method = MetaSpecSignatures.methods.find { |method| method.name == "renamed" }.not_nil!
+
+    method.args.first.name.should eq("external")
+    method.args.first.restriction.should eq("String")
+    method.to_s.should eq("def renamed(external internal : String)")
+  end
+
+  it "reports declared return types without substituting inferred types" do
+    MetaSpecSignatures.new.inferred_return.should eq(1)
+    method_list = MetaSpecSignatures.methods
+
+    method_list.find { |method| method.name == "declared_return" }.not_nil!.return_type.should eq("Int32")
+    method_list.find { |method| method.name == "inferred_return" }.not_nil!.return_type.should be_nil
+  end
+
+  it "separates unnamed blocks from positional arguments and keyword splats" do
+    signatures = MetaSpecSignatures.methods.map(&.to_s)
+
+    signatures.should contain("def yielding_value(value, &)")
+    signatures.should contain("def yielding_options(**options, &)")
+  end
 end
 
 class MetaSpecSignatures
@@ -114,8 +167,57 @@ class MetaSpecSignatures
 
   private def self.hidden
   end
+
+  def overloaded(value : String) : String
+    value
+  end
+
+  def overloaded(value : Int32) : Int32
+    value
+  end
+
+  def self.overloaded(value : String) : String
+    value
+  end
+
+  def self.overloaded(value : Int32) : Int32
+    value
+  end
+
+  def keyword_only(*, enabled = false, tag = nil)
+  end
+
+  def rest_only(*values : Int32)
+  end
+
+  def renamed(external internal : String)
+  end
+
+  def declared_return : Int32
+    1
+  end
+
+  def inferred_return
+    1
+  end
+
+  def yielding_value(value, &)
+    yield value
+  end
+
+  def yielding_options(**options, &)
+    yield options
+  end
 end
 
 def meta_spec_call(first : T, *rest : U, flag = false, **options, &block : (T -> U)) : U forall T, U
   block.call(first)
+end
+
+def meta_spec_overloaded(value : String) : String
+  value
+end
+
+def meta_spec_overloaded(value : Int32) : Int32
+  value
 end

@@ -1,0 +1,27 @@
+Run the full suite with `crystal spec`, or an individual file with
+`crystal spec spec/subclasses_spec.cr`.
+
+The regression tests for the six fixes are:
+
+| Behavior | Spec |
+| --- | --- |
+| `false` and `nil` defaults at all three method entry points | [default_values_spec.cr](default_values_spec.cr) |
+| Generic subclass identities and branch isolation | [subclasses_spec.cr](subclasses_spec.cr) |
+| Method arguments, blocks, visibility, free variables, and overloads | [method_signatures_spec.cr](method_signatures_spec.cr) |
+| Typed empty metadata arrays | [empty_collections_spec.cr](empty_collections_spec.cr) |
+| Root termination and concrete generic superclass chains | [superclasses_spec.cr](superclasses_spec.cr) |
+| Symmetric equality and consistent Set/Hash keys | [type_equality_spec.cr](type_equality_spec.cr) |
+
+`all_methods_spec.cr` covers owner grouping, overrides, mixins, and module
+exclusion. `instance_vars_spec.cr` covers inherited fields, structs, and empty
+objects. `value_objects_spec.cr` checks formatting and constructor defaults.
+
+Use types defined in the specs for precise assertions. Check only their relevant
+members when the compiler can add generated methods. Standard-library smoke
+tests should check required capabilities without listing complete method sets
+or extensions injected by Spec and Colorize.
+
+Sort sibling subclasses, constants, and includers when their enumeration order
+is not part of the contract. Keep ordering checks for superclass chains and
+ancestor precedence. Reserve exact signature strings for small, explicit fixture
+methods and value objects. Each spec file should run independently.
