@@ -1,10 +1,11 @@
-Run the full suite with `crystal spec`, or an individual file with
+Install dependencies with `shards install`, then run the full suite with
+`crystal spec`, or an individual file with
 `crystal spec spec/subclasses_spec.cr`.
 
 CI runs the suite on the minimum supported Crystal version, `1.16.3`, and the
 latest stable release. Formatting is checked only on the latest release to avoid
-requiring identical formatter output across compiler versions. The tests use
-only the standard library, so running them does not require `shards install`.
+requiring identical formatter output across compiler versions. The suite also
+uses meta's `awesome_print` dependency, installed before testing in CI.
 
 The regression tests for the six fixes are:
 
@@ -23,7 +24,10 @@ objects. `value_objects_spec.cr` checks formatting and constructor defaults.
 `source_locations_spec.cr` checks that reported file and line locations point
 to the fixture declarations, without hardcoding absolute paths or line numbers.
 `loading_spec.cr` launches isolated compiler processes to check disabled and
-enabled preloading, explicit requires, and release rejection. It uses
+enabled preloading, release skipping, and rejection of explicit release requires.
+It also runs a real macro `run` program to verify that development preloading
+does not break the compiler's release-mode macro helpers. The fixtures copy both
+meta and awesome_print into the consumer's `lib` directory. It uses
 `CRYSTAL_SPEC_COMPILER_BIN` supplied by the spec runner, with `crystal` on `PATH`
 as a fallback. Child processes clear inherited preload options and toggles so
 the loading tests are independent of personal shell configuration.

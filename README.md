@@ -31,8 +31,10 @@ file inclusion and builds that enable debug symbols alongside `--release`.
 ## Environment-controlled loading
 
 The optional `meta/prelude` entry point loads Crystal's standard prelude, then
-requires meta only when the compiler's environment has `CRYSTAL_META_ENABLED=true`.
-Unset, empty, or other values leave meta's types and extensions unloaded.
+requires meta in development when the compiler's environment has
+`CRYSTAL_META_ENABLED=true` or `CRYSTAL_META_ENABLED=1`. Unset, empty, or other
+values leave meta's types and extensions unloaded. In release mode, this entry
+point always skips meta, including when the environment variable enables it.
 
 To make it available across normal Crystal development, configure your personal
 shell once, preserving existing compiler options:
@@ -50,15 +52,16 @@ path root, preserving their relative layout.
 
 ```bash
 crystal run app.cr                     # meta enabled
-crystal build app.cr --release         # compile-time error: meta is loaded
+crystal build app.cr --release         # preloader skips meta
 CRYSTAL_META_ENABLED=false crystal build app.cr --release
 # Allowed when app.cr and its dependencies do not explicitly require meta.
 ```
 
-Release compilation never silently disables an enabled meta. Every actual load
-of `meta.cr` checks the release flag, independently of `CRYSTAL_META_ENABLED` and
-`LUCKY_ENV`. You can use your own compile-time `LUCKY_ENV` condition to decide
-whether to require meta; the release guard still applies if it is loaded.
+Crystal builds macro `run` programs in release mode with the same prelude as the
+main program. Skipping meta in release mode allows those helpers to compile
+while keeping meta enabled in the development program. Explicitly loading
+`meta.cr` still checks the release flag, independently of `CRYSTAL_META_ENABLED`
+and `LUCKY_ENV`, and raises an error if release mode is active.
 
 The toggle is evaluated during compilation. Set it in the compiler's environment;
 changing it in an already running application does not change the compiled

@@ -20,8 +20,8 @@ jobs:
       - uses: crystal-lang/install-crystal@v1
         with:
           crystal: ${{ matrix.crystal }}
-          shards: false
       - run: crystal --version
+      - run: shards install
       - run: crystal spec
       - name: Check formatting
         if: matrix.crystal == 'latest'
