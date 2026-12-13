@@ -52,7 +52,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "preserves reflected method signatures with colors enabled or disabled" do
-    methods = MetaSpecAwesomePrint::Signatures.methods + MetaSpecAwesomePrint::Contract.methods
+    methods = MetaSpecAwesomePrint::Signatures.methods + MetaSpecAwesomePrint::Contract.methods + MetaSpecAwesomePrint::Prefixes.methods
 
     methods.each do |method|
       method.inspect.should eq(method.to_s)
@@ -89,6 +89,88 @@ describe "Meta awesome_print integration" do
 
     output.should contain(AwesomePrint::Colors.keyword("def"))
     output.should contain(AwesomePrint::Colors.symbol("perform"))
+    meta_spec_print_without_colors(output).should eq(method.to_s)
+  end
+
+  it "colors visibility and abstract prefixes from reflected metadata" do
+    methods = MetaSpecAwesomePrint::Prefixes.methods
+    {
+      "call"           => ["abstract", "def"],
+      "hidden"         => ["private", "abstract", "def"],
+      "guarded"        => ["protected", "abstract", "def"],
+      "private_call"   => ["private", "def"],
+      "protected_call" => ["protected", "def"],
+    }.each do |name, keywords|
+      method = methods.find { |entry| entry.name == name }.not_nil!
+      output = AwesomePrint.format(method, colors_enabled: true)
+
+      keywords.each { |keyword| output.should contain(AwesomePrint::Colors.keyword(keyword)) }
+      output.should contain(AwesomePrint::Colors.symbol(name))
+      meta_spec_print_without_colors(output).should eq(method.to_s)
+    end
+  end
+
+  it "colors argument aliases and delegates type and default fragments without quoting them" do
+    methods = MetaSpecAwesomePrint::Signatures.methods
+    inspector = AwesomePrint::Inspector.new(colors_enabled: true)
+
+    ["call", "callback", "[]?"].each do |name|
+      method = methods.find { |entry| entry.name == name }.not_nil!
+      method.args.each do |arg|
+        output = AwesomePrint.format(arg, inspector)
+
+        output.should contain(AwesomePrint::Colors.variable(arg.name))
+        if arg.internal_name != arg.name
+          output.should contain(AwesomePrint::Colors.variable(arg.internal_name))
+        end
+        if restriction = arg.restriction
+          output.should contain(AwesomePrint.highlight_fragment(restriction, inspector))
+        end
+        if default_value = arg.default_value
+          output.should contain(AwesomePrint.highlight_fragment(default_value, inspector))
+        end
+        meta_spec_print_without_colors(output).should eq(arg.to_s)
+      end
+
+      output = AwesomePrint.format(method, inspector)
+      output.should end_with(AwesomePrint.highlight_fragment(method.return_type.not_nil!, inspector))
+      meta_spec_print_without_colors(output).should eq(method.to_s)
+    end
+
+    method = methods.find { |entry| entry.name == "call" }.not_nil!
+    output = AwesomePrint.format(method, inspector)
+    output.should contain(AwesomePrint::Colors.symbol(":ready"))
+    output.should_not contain(AwesomePrint::Colors.class(":ready"))
+    meta_spec_print_without_colors(output).should eq(method.to_s)
+  end
+
+  it "colors splats, blocks, and forall parameters using their metadata roles" do
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "generic" }.not_nil!
+    output = AwesomePrint.format(method, colors_enabled: true)
+
+    ["first", "rest", "options", "block"].each do |name|
+      output.should contain(AwesomePrint::Colors.variable(name))
+    end
+    ["*", "**", "&"].each { |marker| output.should contain(AwesomePrint::Colors.hash(marker)) }
+    output.should end_with(
+      "#{AwesomePrint::Colors.keyword("forall")} #{AwesomePrint::Colors.class("T")}#{AwesomePrint::Colors.hash(",")} #{AwesomePrint::Colors.class("U")}"
+    )
+    meta_spec_print_without_colors(output).should eq(method.to_s)
+  end
+
+  it "colors bare splats, unnamed blocks, and operator method names without changing text" do
+    methods = MetaSpecAwesomePrint::Signatures.methods
+    {"keyword_only" => "*", "yielding" => "&"}.each do |name, marker|
+      method = methods.find { |entry| entry.name == name }.not_nil!
+      output = AwesomePrint.format(method, colors_enabled: true)
+
+      output.should contain(AwesomePrint::Colors.hash(marker))
+      meta_spec_print_without_colors(output).should eq(method.to_s)
+    end
+
+    method = methods.find { |entry| entry.name == "[]?" }.not_nil!
+    output = AwesomePrint.format(method, colors_enabled: true)
+    output.should contain(AwesomePrint::Colors.symbol("[]?"))
     meta_spec_print_without_colors(output).should eq(method.to_s)
   end
 
@@ -187,6 +269,18 @@ module MetaSpecAwesomePrint
     abstract def perform(value : Int32) : String
   end
 
+  abstract class Prefixes
+    abstract def call : Nil
+    private abstract def hidden
+    protected abstract def guarded : Nil
+
+    private def private_call
+    end
+
+    protected def protected_call
+    end
+  end
+
   class Signatures < Contract
     def call(external value : Hash(String, Array(Int32 | Nil)), state = :ready, enabled = false, tag = nil, label = "a\"b", &block : Int32 -> String) : String
       block.call(1)
@@ -198,6 +292,21 @@ module MetaSpecAwesomePrint
 
     def perform(value : Int32) : String
       value.to_s
+    end
+
+    def callback(factory : Proc(Int32, String)) : Proc(Int32, String)
+      factory
+    end
+
+    def keyword_only(*, enabled = false)
+    end
+
+    def yielding(&)
+      yield 1
+    end
+
+    def []?(index : Int32) : Int32?
+      nil
     end
 
     private def hidden(value : Array(Int32))

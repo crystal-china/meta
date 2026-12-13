@@ -172,6 +172,11 @@ Arguments expose `name`, `internal_name`, `restriction`, and `default_value`.
 Default values contain source text: a missing default is `nil`, while an explicit
 `= nil` default is the string `"nil"` and `= false` is the string `"false"`.
 
+Method and argument printing uses structured metadata to color signature elements.
+Type and default expression fragments use awesome_print's basic source coloring.
+`to_s` and `inspect` remain plain text; disabling colors preserves the same
+signature, while `raw: true` expands the metadata fields instead.
+
 ```crystal
 Foo.new.methods
 Foo.new.instance_vars

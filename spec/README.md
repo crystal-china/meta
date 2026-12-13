@@ -25,13 +25,14 @@ objects. `value_objects_spec.cr` checks formatting and constructor defaults.
 `signature_parts_spec.cr` checks that shared signature assembly distinguishes
 metadata roles while preserving type and default source fragments verbatim.
 `awesome_print_spec.cr` uses reflected methods, arguments, and types to check
-signature preservation with colors enabled or disabled, public method keyword
-and name colors, type colors against native classes, and raw field expansion.
+signature preservation with colors enabled or disabled, visibility and abstract
+prefix colors, argument aliases, splats, blocks, and `forall`. Type and default
+fragments are checked against awesome_print's public highlighter, including
+symbol and escaped string defaults. Type colors match native classes, and raw
+mode expands metadata fields.
 `all_methods` owner groups, mixed arrays, and nested hashes exercise abstract
 metadata collections and consistency between `AwesomePrint.format` and `ap!`
-without snapshotting layouts or source paths. Detailed colors for
-complex signatures, visibility, and argument defaults will be covered alongside
-the dedicated signature formatters.
+without snapshotting layouts or source paths.
 `abstract_methods_spec.cr` checks abstract declarations, visibility, concrete
 overrides, and abstract methods from modules and superclass owner groups.
 `source_locations_spec.cr` checks that reported file and line locations point
