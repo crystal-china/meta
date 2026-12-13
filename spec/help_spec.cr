@@ -14,6 +14,7 @@ describe "Meta help" do
     end
     output.scan(/def methods\(/).size.should eq(3)
     output.should contain("include_module : Bool = true")
+    output.scan(/sort : Bool = false/).size.should eq(5)
   end
 
   it "excludes standard-library methods, unrelated extensions, and private helpers" do

@@ -53,6 +53,10 @@ ownerless top-level declarations. Private-type owner names are checked in
 `class_method_flags_spec.cr` distinguishes instance, class, module, generic, and
 top-level method records, including same-name declarations and private methods.
 The existing private-type tests also check class methods across file boundaries.
+`method_ordering_spec.cr` checks opt-in name sorting, default compiler order,
+stable overload ordering, owner group order and module filtering, empty results,
+and source-decorated streamed output. Private-type sorting is checked in
+`private_types_spec.cr`.
 `private_types_spec.cr` queries file-private types declared in a separate fixture,
 including a private class sharing its name with a public class, private generic
 arguments, private structs, and private mixins of both public and private receivers.

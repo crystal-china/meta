@@ -73,6 +73,18 @@ describe "File-private type metadata" do
     owners.should_not contain("MetaSpecPrivateMixin")
     owners.should_not contain("MetaSpecPrivateGenericMixin(MetaSpecPrivatePayload)")
   end
+
+  it "sorts private type queries without resolving their names as public constants" do
+    methods = MetaSpecPrivateFixture.type.methods(sort: true)
+    methods.map(&.name).should eq(MetaSpecPrivateFixture.type.methods.map(&.name).sort)
+    methods.map(&.name).should_not contain("public_type_method")
+    MetaSpecPrivateFixture.type.class_methods(sort: true).map(&.name).should eq(MetaSpecPrivateFixture.type.class_methods.map(&.name).sort)
+
+    groups = MetaSpecPrivateFixture.instance.all_methods(sort: true)
+    groups.keys.should eq(MetaSpecPrivateFixture.instance.all_methods.keys)
+    groups.each_value { |entries| entries.map(&.name).should eq(entries.map(&.name).sort) }
+    MetaSpecPrivateFixture.generic_type.methods(sort: true).find { |entry| entry.name == "generic_method" }.not_nil!.owner.should eq("MetaSpecPrivateGeneric(MetaSpecPrivatePayload)")
+  end
 end
 
 class MetaSpecPrivateNameCollision

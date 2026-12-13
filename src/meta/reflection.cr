@@ -1,31 +1,16 @@
 # A file-private macro keeps @type in the calling method's scope.
-private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil)
+private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil, sort = false)
   {% owner = type == :instance ? @type : type ? type.resolve : @top_level %}
   {% owner = owner.ancestors[ancestor_index] if ancestor_index %}
   {% owner_name = type ? owner.stringify : nil %}
   {% owner = owner.class if class_methods %}
-  [
-    {% for method in owner.methods %}
-      Crystal::Meta::Method.new(
-        name: {{method.name.stringify}},
-        args: [
-          {% for arg in method.args %}
-            Crystal::Meta::Arg.new(
-              name: {{arg.name.stringify}},
-              internal_name: {{arg.internal_name.stringify}},
-              restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
-              default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
-            ),
-          {% end %}
-        ] of Crystal::Meta::Arg,
-        splat_index: {{method.splat_index}},
-        return_type: {{method.return_type.is_a?(Nop) ? "nil".id : method.return_type.stringify}},
-        {% for kind in [:double_splat, :block_arg] %}
-          {{kind.id}}:
-            {% arg = kind == :double_splat ? method.double_splat : method.block_arg %}
-            {% if arg.is_a?(Nop) %}
-              nil,
-            {% else %}
+  begin
+    %entries = [
+      {% for method in owner.methods %}
+        Crystal::Meta::Method.new(
+          name: {{method.name.stringify}},
+          args: [
+            {% for arg in method.args %}
               Crystal::Meta::Arg.new(
                 name: {{arg.name.stringify}},
                 internal_name: {{arg.internal_name.stringify}},
@@ -33,22 +18,41 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
                 default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
               ),
             {% end %}
-        {% end %}
-        accepts_block: {{method.accepts_block?}},
-        visibility: {{method.visibility}},
-        free_vars: [
-          {% for var in method.free_vars %}
-            {{var.stringify}},
+          ] of Crystal::Meta::Arg,
+          splat_index: {{method.splat_index}},
+          return_type: {{method.return_type.is_a?(Nop) ? "nil".id : method.return_type.stringify}},
+          {% for kind in [:double_splat, :block_arg] %}
+            {{kind.id}}:
+              {% arg = kind == :double_splat ? method.double_splat : method.block_arg %}
+              {% if arg.is_a?(Nop) %}
+                nil,
+              {% else %}
+                Crystal::Meta::Arg.new(
+                  name: {{arg.name.stringify}},
+                  internal_name: {{arg.internal_name.stringify}},
+                  restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
+                  default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
+                ),
+              {% end %}
           {% end %}
-        ] of String,
-        filename: {{method.filename}},
-        line_number: {{method.line_number}},
-        abstract: {{method.abstract?}},
-        owner: {{owner_name}},
-        class_method: {{class_methods}},
-      ),
-    {% end %}
-  ] of Crystal::Meta::AbstractMethod
+          accepts_block: {{method.accepts_block?}},
+          visibility: {{method.visibility}},
+          free_vars: [
+            {% for var in method.free_vars %}
+              {{var.stringify}},
+            {% end %}
+          ] of String,
+          filename: {{method.filename}},
+          line_number: {{method.line_number}},
+          abstract: {{method.abstract?}},
+          owner: {{owner_name}},
+          class_method: {{class_methods}},
+        ),
+      {% end %}
+    ] of Crystal::Meta::AbstractMethod
+    %entries.sort_by!(&.name) if {{sort}}
+    %entries
+  end
 end
 
 class Class
@@ -101,26 +105,26 @@ class Class
     all_subclasses
   end
 
-  def methods
-    __meta_build_methods(:instance)
+  def methods(*, sort : Bool = false)
+    __meta_build_methods(:instance, sort: sort)
   end
 
-  def class_methods
-    __meta_build_methods(:instance, class_methods: true)
+  def class_methods(*, sort : Bool = false)
+    __meta_build_methods(:instance, class_methods: true, sort: sort)
   end
 end
 
 class Object
-  def methods
-    __meta_build_methods(:instance)
+  def methods(*, sort : Bool = false)
+    __meta_build_methods(:instance, sort: sort)
   end
 
-  def all_methods(include_module : Bool = true) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    a = { {{@type.stringify}} => methods }
+  def all_methods(include_module : Bool = true, *, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    a = { {{@type.stringify}} => methods(sort: sort) }
 
     {% for ancestor, index in @type.ancestors %}
       if include_module || {{!ancestor.module?}}
-        a[{{ancestor.stringify}}] = __meta_build_methods(:instance, ancestor_index: {{index}})
+        a[{{ancestor.stringify}}] = __meta_build_methods(:instance, ancestor_index: {{index}}, sort: sort)
       end
     {% end %}
 
@@ -159,19 +163,19 @@ class Object
   end
 end
 
-def methods
-  __meta_build_methods
+def methods(*, sort : Bool = false)
+  __meta_build_methods(sort: sort)
 end
 
 module Crystal::Meta::Kernel
   # Lists this shard's public reflection helpers and its printer.
   private def meta_help : Nil
     helpers = {
-      "Top-level" => ::methods,
-      "Object"    => ::Object.methods,
-      "Class"     => ::Class.methods,
+      "Top-level" => ::methods(sort: true),
+      "Object"    => ::Object.methods(sort: true),
+      "Class"     => ::Class.methods(sort: true),
     }.transform_values do |entries|
-      entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public }.sort_by(&.name)
+      entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public }
       entries.map { |entry| entry.as(Crystal::Meta::AbstractMethod | String) }
     end
     helpers["awesome_print"] = ["macro ap!(*args, file = __FILE__, line = __LINE__, **options)"] of Crystal::Meta::AbstractMethod | String

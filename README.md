@@ -261,6 +261,23 @@ Foo.new.all_methods
 `Foo` as the first owner name in both cases. Use `Foo.class_methods` to query
 methods declared on the class object itself.
 
+Pass `sort: true` to method queries to order the returned methods by name:
+
+```crystal
+ap! Foo.methods(sort: true)
+ap! Foo.new.methods(sort: true)
+ap! Foo.class_methods(sort: true)
+ap! methods(sort: true)
+ap! Foo.all_methods(sort: true)
+ap! Foo.all_methods(false, sort: true) # Exclude modules, then sort each group.
+ap! Foo.all_methods(sort: true).transform_values { |methods| methods.map(&.with_source) }
+```
+
+Queries retain compiler order by default (`sort: false`). Sorting is stable:
+same-name overloads keep their original relative order. `all_methods` sorts
+inside each owner group while preserving the groups' inheritance order.
+`meta_help` uses the same name-ordering option.
+
 For readable output, use `ap!` from the `awesome_print` dependency loaded by meta.
 After `shards install`:
 
