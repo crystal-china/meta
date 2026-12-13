@@ -132,6 +132,12 @@ the compiler can infer a concrete type. Generic parameters retain their declared
 names: inspecting `TypedExample(Int32)` still reports `"T"` for annotations
 written as `T`.
 
+Method queries also support file-private classes, structs, and modules, including
+generic types and private mixins. Type names are not looked up again as public
+constants, so a public type with the same name does not replace the private type.
+You can query the methods of a file-private subclass, but enumerating it through
+its parent's `subclasses` or `all_subclasses` can still fail to compile.
+
 ```crystal
 class TypedExample(T)
   def echo(value : T) : T
@@ -191,6 +197,8 @@ Subclass helpers preserve concrete generic arguments. For example,
 `Parent(Int32).subclasses` can return `Child(Int32)`, and `all_subclasses`
 only follows descendants of that specialization. Querying an uninstantiated
 generic class such as `Parent` preserves subclass templates such as `Child(T)`.
+Enumeration of file-private descendants remains unsupported: these queries must
+construct native class values, and private type names may not be visible there.
 
 `subclasses` and `all_subclasses` return `Crystal::Meta::Type` wrappers. Wrappers
 compare equal when they wrap the same class. Use `.type` to access the native

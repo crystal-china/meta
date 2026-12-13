@@ -1,0 +1,63 @@
+require "spec"
+require "./fixtures/private_types"
+require "../src/meta"
+
+describe "File-private type metadata" do
+  it "queries a private class without resolving the public type of the same name" do
+    methods = MetaSpecPrivateFixture.type.methods
+
+    methods.map(&.name).should contain("private_type_method")
+    methods.map(&.name).should_not contain("public_type_method")
+    methods.find { |method| method.name == "private_type_method" }.not_nil!.to_s.should eq("def private_type_method(value : Int32 = 1) : Int32")
+    methods.find { |method| method.name == "hidden_method" }.not_nil!.visibility.should eq(:private)
+  end
+
+  it "queries class methods and instances of a private class from another file" do
+    MetaSpecPrivateFixture.type.class_methods.map(&.name).should contain("private_class_method")
+    MetaSpecPrivateFixture.instance.methods.map(&.name).should contain("private_type_method")
+    MetaSpecPrivateFixture.value.methods.map(&.name).should contain("value_method")
+    MetaSpecPrivateFixture.mixin.methods.map(&.name).should contain("mixed_method")
+  end
+
+  it "preserves declared annotations in a private generic type with a private type argument" do
+    method = MetaSpecPrivateFixture.generic_type.methods.find { |method| method.name == "generic_method" }.not_nil!
+
+    method.args.first.restriction.should eq("T")
+    method.return_type.should eq("T")
+  end
+
+  it "groups private ancestors and mixins without naming their constants in generated code" do
+    groups = MetaSpecPrivateFixture.instance.all_methods
+
+    groups["MetaSpecPrivateNameCollision"].map(&.name).should contain("private_type_method")
+    groups["MetaSpecPrivateParent"].map(&.name).should contain("inherited_method")
+    groups["MetaSpecPrivateMixin"].map(&.name).should contain("mixed_method")
+    method = groups["MetaSpecPrivateGenericMixin(String)"].find { |entry| entry.name == "mixed_generic" }.not_nil!
+    method.args.first.restriction.should eq("T")
+  end
+
+  it "can exclude private mixins while preserving private superclass methods" do
+    groups = MetaSpecPrivateFixture.instance.all_methods(include_module: false)
+
+    groups["MetaSpecPrivateParent"].map(&.name).should contain("inherited_method")
+    groups.keys.should_not contain("MetaSpecPrivateMixin")
+    groups.keys.should_not contain("MetaSpecPrivateGenericMixin(String)")
+  end
+
+  it "queries private mixins of a public receiver, including private generic arguments" do
+    groups = MetaSpecPrivateFixture.public_instance.all_methods
+
+    groups["MetaSpecPrivateMixin"].map(&.name).should contain("mixed_method")
+    method = groups["MetaSpecPrivateGenericMixin(MetaSpecPrivatePayload)"].find { |entry| entry.name == "mixed_generic" }.not_nil!
+    method.args.first.restriction.should eq("T")
+
+    owners = MetaSpecPrivateFixture.public_instance.all_methods(include_module: false).keys
+    owners.should_not contain("MetaSpecPrivateMixin")
+    owners.should_not contain("MetaSpecPrivateGenericMixin(MetaSpecPrivatePayload)")
+  end
+end
+
+class MetaSpecPrivateNameCollision
+  def public_type_method
+  end
+end

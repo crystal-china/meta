@@ -166,17 +166,35 @@ module Crystal::Meta
       end
     end
   end
+end
 
-  # Internal conversion shared by instance, class, and top-level methods.
-  macro build_methods(type = nil, class_methods = false)
-    {% owner = type ? type.resolve : @top_level %}
-    {% owner = owner.class if class_methods %}
-    [
-      {% for method in owner.methods %}
-        Crystal::Meta::Method.new(
-          name: {{method.name.stringify}},
-          args: [
-            {% for arg in method.args %}
+# A file-private macro keeps @type in the calling method's scope.
+private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil)
+  {% owner = type == :instance ? @type : type ? type.resolve : @top_level %}
+  {% owner = owner.ancestors[ancestor_index] if ancestor_index %}
+  {% owner = owner.class if class_methods %}
+  [
+    {% for method in owner.methods %}
+      Crystal::Meta::Method.new(
+        name: {{method.name.stringify}},
+        args: [
+          {% for arg in method.args %}
+            Crystal::Meta::Arg.new(
+              name: {{arg.name.stringify}},
+              internal_name: {{arg.internal_name.stringify}},
+              restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
+              default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
+            ),
+          {% end %}
+        ] of Crystal::Meta::Arg,
+        splat_index: {{method.splat_index}},
+        return_type: {{method.return_type.is_a?(Nop) ? "nil".id : method.return_type.stringify}},
+        {% for kind in [:double_splat, :block_arg] %}
+          {{kind.id}}:
+            {% arg = kind == :double_splat ? method.double_splat : method.block_arg %}
+            {% if arg.is_a?(Nop) %}
+              nil,
+            {% else %}
               Crystal::Meta::Arg.new(
                 name: {{arg.name.stringify}},
                 internal_name: {{arg.internal_name.stringify}},
@@ -184,36 +202,19 @@ module Crystal::Meta
                 default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
               ),
             {% end %}
-          ] of Crystal::Meta::Arg,
-          splat_index: {{method.splat_index}},
-          return_type: {{method.return_type.is_a?(Nop) ? "nil".id : method.return_type.stringify}},
-          {% for kind in [:double_splat, :block_arg] %}
-            {{kind.id}}:
-              {% arg = kind == :double_splat ? method.double_splat : method.block_arg %}
-              {% if arg.is_a?(Nop) %}
-                nil,
-              {% else %}
-                Crystal::Meta::Arg.new(
-                  name: {{arg.name.stringify}},
-                  internal_name: {{arg.internal_name.stringify}},
-                  restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
-                  default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
-                ),
-              {% end %}
+        {% end %}
+        accepts_block: {{method.accepts_block?}},
+        visibility: {{method.visibility}},
+        free_vars: [
+          {% for var in method.free_vars %}
+            {{var.stringify}},
           {% end %}
-          accepts_block: {{method.accepts_block?}},
-          visibility: {{method.visibility}},
-          free_vars: [
-            {% for var in method.free_vars %}
-              {{var.stringify}},
-            {% end %}
-          ] of String,
-          filename: {{method.filename}},
-          line_number: {{method.line_number}},
-        ),
-      {% end %}
-    ] of Crystal::Meta::AbstractMethod
-  end
+        ] of String,
+        filename: {{method.filename}},
+        line_number: {{method.line_number}},
+      ),
+    {% end %}
+  ] of Crystal::Meta::AbstractMethod
 end
 
 class Class
@@ -267,47 +268,27 @@ class Class
   end
 
   def methods
-    {% begin %}
-      {% unbound = @type.type_vars.any? { |var| var.is_a?(MacroId) } %}
-      {% type_name = @type.union? ? "Union(#{@type.union_types.join(", ").id})".id : @type.name(generic_args: !unbound) %}
-      Crystal::Meta.build_methods({{type_name}})
-    {% end %}
+    __meta_build_methods(:instance)
   end
 
   def class_methods
-    {% begin %}
-      {% unbound = @type.type_vars.any? { |var| var.is_a?(MacroId) } %}
-      {% type_name = @type.union? ? "Union(#{@type.union_types.join(", ").id})".id : @type.name(generic_args: !unbound) %}
-      Crystal::Meta.build_methods({{type_name}}, class_methods: true)
-    {% end %}
+    __meta_build_methods(:instance, class_methods: true)
   end
 end
 
 class Object
   def methods
-    {{@type}}.methods
+    __meta_build_methods(:instance)
   end
 
   def all_methods(include_module : Bool = true) : Hash(String, Array(Crystal::Meta::AbstractMethod))
     a = {self.class.to_s => methods}
 
-    if include_module
-      {% for m in @type.ancestors %}
-        {% if m.name(generic_args: false).stringify == "Comparable" %}
-          a[{{ m.stringify }}] = Comparable.methods
-        {% else %}
-          a[{{ m.stringify }}] = {{ m }}.methods
-        {% end %}
-      {% end %}
-    else
-      superklass = self.superclass
-
-      while superklass
-        a[superklass.to_s] = superklass.methods
-
-        superklass = superklass.superclass
+    {% for ancestor, index in @type.ancestors %}
+      if include_module || {{!ancestor.module?}}
+        a[{{ancestor.stringify}}] = __meta_build_methods(:instance, ancestor_index: {{index}})
       end
-    end
+    {% end %}
 
     a
   end
@@ -345,7 +326,7 @@ class Object
 end
 
 def methods
-  Crystal::Meta.build_methods
+  __meta_build_methods
 end
 
 module Crystal::Meta::Kernel

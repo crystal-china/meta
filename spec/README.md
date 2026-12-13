@@ -23,6 +23,11 @@ exclusion. `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
 `source_locations_spec.cr` checks that reported file and line locations point
 to the fixture declarations, without hardcoding absolute paths or line numbers.
+`private_types_spec.cr` queries file-private types declared in a separate fixture,
+including a private class sharing its name with a public class, private generic
+arguments, private structs, and private mixins of both public and private receivers.
+It checks method metadata and ancestor grouping with modules included or excluded;
+native class values returned by subclass queries are not covered by this fix.
 `help_spec.cr` checks the private help entry point, receiver groups, supported
 signatures, and exclusion of unrelated methods. It captures awesome_print output
 and ignores ANSI colors without snapshotting formatting or source locations.
