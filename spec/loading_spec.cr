@@ -116,6 +116,18 @@ describe "Meta loading boundaries" do
     end
   end
 
+  it "loads directly included source without an installed meta copy or sibling files" do
+    path = File.expand_path("../src/meta.cr", __DIR__)
+    source = <<-CRYSTAL
+      {{ read_file(#{path.inspect}).id }}
+      #{meta_spec_enabled_source}
+      ap! Crystal::Meta::Type.new(String), raw: true
+      CRYSTAL
+    success, output = meta_spec_compile_loading(source, preloader: false, install_meta: false)
+
+    success.should be_true, output
+  end
+
   it "rejects direct file inclusion in release mode" do
     path = File.expand_path("../src/meta.cr", __DIR__)
     source = "{{ read_file(#{path.inspect}).id }}"
@@ -179,7 +191,7 @@ private def meta_spec_enabled_source
   CRYSTAL
 end
 
-private def meta_spec_compile_loading(source : String, *, enabled : String? = nil, release : Bool = false, debug : Bool = false, preloader : Bool = true, prelude_via_env : Bool = false, lucky_env : String? = nil, macro_program : String? = nil, dependency_layout : Symbol = :consumer, shared_link : Bool = false, require_layout : Symbol = :shard, default_search_path : Bool = false)
+private def meta_spec_compile_loading(source : String, *, enabled : String? = nil, release : Bool = false, debug : Bool = false, preloader : Bool = true, prelude_via_env : Bool = false, lucky_env : String? = nil, macro_program : String? = nil, dependency_layout : Symbol = :consumer, shared_link : Bool = false, require_layout : Symbol = :shard, default_search_path : Bool = false, install_meta : Bool = true)
   directory = File.tempname("meta-loading", nil)
   Dir.mkdir(directory, 0o700)
 
@@ -189,7 +201,7 @@ private def meta_spec_compile_loading(source : String, *, enabled : String? = ni
     search_path = shared_link ? File.join(directory, "shared libraries") : "lib"
     shard = shared_link ? File.join(directory, "checkout") : File.join(directory, "lib", "meta")
     FileUtils.mkdir_p(shard)
-    FileUtils.cp_r(File.expand_path("../src", __DIR__), File.join(shard, "src"))
+    FileUtils.cp_r(File.expand_path("../src", __DIR__), File.join(shard, "src")) if install_meta
     if shared_link
       Dir.mkdir(search_path)
       File.symlink(shard, File.join(search_path, "meta"))

@@ -175,7 +175,31 @@ module Crystal::Meta
   end
 end
 
-require "./meta/awesome_print"
+# Keep the printing adapters here so direct source inclusion stays self-contained.
+struct Crystal::Meta::Type(T)
+  # Dispatch on the concrete wrapper before StructFormatter reflects its fields.
+  def __meta_awesome_print(inspector : AwesomePrint::Inspector) : String
+    if inspector.raw
+      AwesomePrint::Formatters::StructFormatter.new(self, inspector).format
+    else
+      AwesomePrint::Formatters::ClassFormatter.new(type, inspector).format
+    end
+  end
+end
+
+class AwesomePrint::Formatter
+  def format(value : Crystal::Meta::Method) : String
+    AwesomePrint::Formatters::StructFormatter.new(value, inspector).format
+  end
+
+  def format(value : Crystal::Meta::Arg) : String
+    AwesomePrint::Formatters::StructFormatter.new(value, inspector).format
+  end
+
+  def format(value : Crystal::Meta::Type) : String
+    value.__meta_awesome_print(inspector)
+  end
+end
 
 # A file-private macro keeps @type in the calling method's scope.
 private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil)

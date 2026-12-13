@@ -257,7 +257,8 @@ You can also paste `src/meta.cr` into a file at compile time:
 ```
 
 This lets you include meta without installing it as a shard. Its `awesome_print`
-dependency must still be available on `CRYSTAL_PATH`.
+dependency must still be available on `CRYSTAL_PATH`. The entry file includes its
+printing adapters, so no neighboring meta source files are needed for this usage.
 
 ## Notes
 
