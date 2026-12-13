@@ -89,4 +89,13 @@ describe "Meta value objects" do
     Crystal::Meta::Arg.new("count", "count", "Int32", nil).to_s.should eq("count : Int32")
     Crystal::Meta::Arg.new("limit", "limit", "Int32", "10").to_s.should eq("limit : Int32 = 10")
   end
+
+  it "inspects arguments as plain signatures, including inside collections" do
+    state = Crystal::Meta::Arg.new("state", "state", "Symbol", ":ready")
+    label = Crystal::Meta::Arg.new("external", "internal", "String", "\"ready\"")
+
+    state.inspect.should eq("state : Symbol = :ready")
+    label.inspect.should eq("external internal : String = \"ready\"")
+    [state, label].inspect.should eq("[state : Symbol = :ready, external internal : String = \"ready\"]")
+  end
 end

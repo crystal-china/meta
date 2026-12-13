@@ -168,6 +168,10 @@ module Crystal::Meta
         io << " = " << default_value
       end
     end
+
+    def inspect(io : IO)
+      to_s(io)
+    end
   end
 end
 
