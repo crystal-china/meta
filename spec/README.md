@@ -40,6 +40,10 @@ checked after rendering so repeated calls remain independent.
 overrides, and abstract methods from modules and superclass owner groups.
 `source_locations_spec.cr` checks that reported file and line locations point
 to the fixture declarations, without hardcoding absolute paths or line numbers.
+`method_owners_spec.cr` checks owner names for class and instance queries, class
+methods, modules, overrides, generic ancestors and mixins, templates, and
+ownerless top-level declarations. Private-type owner names are checked in
+`private_types_spec.cr` alongside the existing scope regressions.
 `private_types_spec.cr` queries file-private types declared in a separate fixture,
 including a private class sharing its name with a public class, private generic
 arguments, private structs, and private mixins of both public and private receivers.

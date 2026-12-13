@@ -168,6 +168,14 @@ compiler's source metadata. Line numbers start at 1. Either field can be `nil`
 when its location is unknown; generated methods may refer to a macro expansion.
 These fields are separate from the printed signature.
 
+`Method#owner : String?` identifies the declaring class or module by name and
+matches the corresponding `all_methods` group. It preserves generic arguments,
+such as `"TypedExample(Int32)"`; a generic template retains its parameter names.
+Class methods use the containing type name, such as `"Foo"`, without a `.class`
+suffix. Top-level methods have no owner (`nil`). Manually constructed methods
+also default to `owner: nil`, and can supply an owner explicitly. The owner is
+metadata and is not added to the printed signature.
+
 Arguments expose `name`, `internal_name`, `restriction`, and `default_value`.
 Default values contain source text: a missing default is `nil`, while an explicit
 `= nil` default is the string `"nil"` and `= false` is the string `"false"`.

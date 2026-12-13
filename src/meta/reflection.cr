@@ -2,6 +2,7 @@
 private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil)
   {% owner = type == :instance ? @type : type ? type.resolve : @top_level %}
   {% owner = owner.ancestors[ancestor_index] if ancestor_index %}
+  {% owner_name = type ? owner.stringify : nil %}
   {% owner = owner.class if class_methods %}
   [
     {% for method in owner.methods %}
@@ -43,6 +44,7 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
         filename: {{method.filename}},
         line_number: {{method.line_number}},
         abstract: {{method.abstract?}},
+        owner: {{owner_name}},
       ),
     {% end %}
   ] of Crystal::Meta::AbstractMethod

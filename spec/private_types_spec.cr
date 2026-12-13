@@ -10,6 +10,7 @@ describe "File-private type metadata" do
     methods.map(&.name).should_not contain("public_type_method")
     methods.find { |method| method.name == "private_type_method" }.not_nil!.to_s.should eq("def private_type_method(value : Int32 = 1) : Int32")
     methods.find { |method| method.name == "hidden_method" }.not_nil!.visibility.should eq(:private)
+    methods.find { |method| method.name == "private_type_method" }.not_nil!.owner.should eq("MetaSpecPrivateNameCollision")
   end
 
   it "queries class methods and instances of a private class from another file" do
@@ -24,6 +25,7 @@ describe "File-private type metadata" do
 
     method.args.first.restriction.should eq("T")
     method.return_type.should eq("T")
+    method.owner.should eq("MetaSpecPrivateGeneric(MetaSpecPrivatePayload)")
   end
 
   it "groups private ancestors and mixins without naming their constants in generated code" do
@@ -34,6 +36,9 @@ describe "File-private type metadata" do
     groups["MetaSpecPrivateMixin"].map(&.name).should contain("mixed_method")
     method = groups["MetaSpecPrivateGenericMixin(String)"].find { |entry| entry.name == "mixed_generic" }.not_nil!
     method.args.first.restriction.should eq("T")
+    groups.each do |owner, entries|
+      entries.each { |entry| entry.owner.should eq(owner) }
+    end
   end
 
   it "can exclude private mixins while preserving private superclass methods" do
