@@ -45,6 +45,7 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
         line_number: {{method.line_number}},
         abstract: {{method.abstract?}},
         owner: {{owner_name}},
+        class_method: {{class_methods}},
       ),
     {% end %}
   ] of Crystal::Meta::AbstractMethod

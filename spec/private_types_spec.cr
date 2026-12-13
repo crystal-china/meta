@@ -14,7 +14,9 @@ describe "File-private type metadata" do
   end
 
   it "queries class methods and instances of a private class from another file" do
-    MetaSpecPrivateFixture.type.class_methods.map(&.name).should contain("private_class_method")
+    method = MetaSpecPrivateFixture.type.class_methods.find { |entry| entry.name == "private_class_method" }.not_nil!
+    method.class_method?.should be_true
+    method.owner.should eq("MetaSpecPrivateNameCollision")
     MetaSpecPrivateFixture.instance.methods.map(&.name).should contain("private_type_method")
     MetaSpecPrivateFixture.value.methods.map(&.name).should contain("value_method")
     MetaSpecPrivateFixture.mixin.methods.map(&.name).should contain("mixed_method")

@@ -176,6 +176,13 @@ suffix. Top-level methods have no owner (`nil`). Manually constructed methods
 also default to `owner: nil`, and can supply an owner explicitly. The owner is
 metadata and is not added to the printed signature.
 
+`Method#class_method?` is `true` for records returned by `class_methods`, including
+module class methods. It is `false` for instance method queries and top-level
+declarations. `Foo.methods` and `Foo.all_methods` query instance methods, so their
+records are also marked `false`. Manually constructed methods default to
+`class_method: false`; pass `class_method: true` to mark one explicitly. This
+flag does not change `to_s` or `inspect` signatures.
+
 Arguments expose `name`, `internal_name`, `restriction`, and `default_value`.
 Default values contain source text: a missing default is `nil`, while an explicit
 `= nil` default is the string `"nil"` and `= false` is the string `"false"`.

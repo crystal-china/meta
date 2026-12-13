@@ -54,6 +54,7 @@ module Crystal::Meta
     getter line_number : Int32?
     getter? abstract : Bool
     getter owner : String?
+    getter? class_method : Bool
 
     def initialize(
       @name : String,
@@ -69,6 +70,7 @@ module Crystal::Meta
       @line_number : Int32? = nil,
       @abstract : Bool = false,
       @owner : String? = nil,
+      @class_method : Bool = false,
     )
     end
 

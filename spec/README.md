@@ -44,6 +44,9 @@ to the fixture declarations, without hardcoding absolute paths or line numbers.
 methods, modules, overrides, generic ancestors and mixins, templates, and
 ownerless top-level declarations. Private-type owner names are checked in
 `private_types_spec.cr` alongside the existing scope regressions.
+`class_method_flags_spec.cr` distinguishes instance, class, module, generic, and
+top-level method records, including same-name declarations and private methods.
+The existing private-type tests also check class methods across file boundaries.
 `private_types_spec.cr` queries file-private types declared in a separate fixture,
 including a private class sharing its name with a public class, private generic
 arguments, private structs, and private mixins of both public and private receivers.

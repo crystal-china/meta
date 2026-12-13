@@ -47,20 +47,22 @@ describe "Meta value objects" do
     method.line_number.should be_nil
     method.abstract?.should be_false
     method.owner.should be_nil
+    method.class_method?.should be_false
     method.to_s.should eq("def call(first : String, *rest : Int32 = 1) : Bool")
     method.inspect.should eq(method.to_s)
   end
 
-  it "keeps the existing positional constructor compatible and defaults to concrete" do
+  it "keeps the existing positional constructor compatible" do
     method = Crystal::Meta::Method.new(
       "legacy", [] of Crystal::Meta::Arg, nil, nil,
-      nil, nil, false, :public, [] of String, "fixture.cr", 42, false
+      nil, nil, false, :public, [] of String, "fixture.cr", 42, false, "LegacyOwner"
     )
 
     method.filename.should eq("fixture.cr")
     method.line_number.should eq(42)
     method.abstract?.should be_false
-    method.owner.should be_nil
+    method.owner.should eq("LegacyOwner")
+    method.class_method?.should be_false
     method.to_s.should eq("def legacy()")
   end
 
@@ -75,6 +77,15 @@ describe "Meta value objects" do
   it "accepts an optional owner without changing the printed signature" do
     method = Crystal::Meta::Method.new("call", [] of Crystal::Meta::Arg, nil, nil, owner: "Example")
 
+    method.owner.should eq("Example")
+    method.to_s.should eq("def call()")
+    method.inspect.should eq(method.to_s)
+  end
+
+  it "accepts explicit class method metadata without changing the printed signature" do
+    method = Crystal::Meta::Method.new("call", [] of Crystal::Meta::Arg, nil, nil, owner: "Example", class_method: true)
+
+    method.class_method?.should be_true
     method.owner.should eq("Example")
     method.to_s.should eq("def call()")
     method.inspect.should eq(method.to_s)
