@@ -22,9 +22,14 @@ The regression tests for the six fixes are:
 including namespaced generic types, overrides, mixins, and module exclusion.
 `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
-`awesome_print_spec.cr` checks type wrapper colors against native classes,
-reflected types in nested collections, raw field expansion, and consistency
-between `AwesomePrint.format` and `ap!`.
+`awesome_print_spec.cr` uses reflected methods, arguments, and types to check
+signature preservation with colors enabled or disabled, public method keyword
+and name colors, type colors against native classes, and raw field expansion.
+`all_methods` owner groups, mixed arrays, and nested hashes exercise abstract
+metadata collections and consistency between `AwesomePrint.format` and `ap!`
+without snapshotting layouts or source paths. Detailed colors for
+complex signatures, visibility, and argument defaults will be covered alongside
+the dedicated signature formatters.
 `abstract_methods_spec.cr` checks abstract declarations, visibility, concrete
 overrides, and abstract methods from modules and superclass owner groups.
 `source_locations_spec.cr` checks that reported file and line locations point
