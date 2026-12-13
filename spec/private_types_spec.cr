@@ -44,6 +44,17 @@ describe "File-private type metadata" do
     groups.keys.should_not contain("MetaSpecPrivateGenericMixin(String)")
   end
 
+  it "uses the private type's own name when querying a class object" do
+    [true, false].each do |include_module|
+      groups = MetaSpecPrivateFixture.type.all_methods(include_module: include_module)
+
+      groups.keys.first.should eq("MetaSpecPrivateNameCollision")
+      groups["MetaSpecPrivateNameCollision"].map(&.name).should contain("private_type_method")
+      groups["MetaSpecPrivateNameCollision"].map(&.name).should_not contain("public_type_method")
+      MetaSpecPrivateFixture.generic_type.all_methods(include_module: include_module).keys.first.should eq("MetaSpecPrivateGeneric(MetaSpecPrivatePayload)")
+    end
+  end
+
   it "queries private mixins of a public receiver, including private generic arguments" do
     groups = MetaSpecPrivateFixture.public_instance.all_methods
 

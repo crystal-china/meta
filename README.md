@@ -217,6 +217,10 @@ Foo.new.all_methods
 # => Hash(String, Array(Crystal::Meta::AbstractMethod))
 ```
 
+`Foo.all_methods` queries instance methods, like `Foo.new.all_methods`, and uses
+`Foo` as the first owner name in both cases. Use `Foo.class_methods` to query
+methods declared on the class object itself.
+
 For readable output, use `ap!` from the `awesome_print` dependency loaded by meta.
 After `shards install`:
 

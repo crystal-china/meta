@@ -18,8 +18,9 @@ The regression tests for the six fixes are:
 | Root termination and concrete generic superclass chains | [superclasses_spec.cr](superclasses_spec.cr) |
 | Symmetric equality and consistent Set/Hash keys | [type_equality_spec.cr](type_equality_spec.cr) |
 
-`all_methods_spec.cr` covers owner grouping, overrides, mixins, and module
-exclusion. `instance_vars_spec.cr` covers inherited fields, structs, and empty
+`all_methods_spec.cr` covers owner grouping for class objects and instances,
+including namespaced generic types, overrides, mixins, and module exclusion.
+`instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
 `source_locations_spec.cr` checks that reported file and line locations point
 to the fixture declarations, without hardcoding absolute paths or line numbers.

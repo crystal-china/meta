@@ -282,7 +282,7 @@ class Object
   end
 
   def all_methods(include_module : Bool = true) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    a = {self.class.to_s => methods}
+    a = { {{@type.stringify}} => methods }
 
     {% for ancestor, index in @type.ancestors %}
       if include_module || {{!ancestor.module?}}

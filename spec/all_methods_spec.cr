@@ -2,6 +2,36 @@ require "spec"
 require "../src/meta"
 
 describe "Object#all_methods" do
+  it "uses the receiver type as the owner for both class objects and instances" do
+    [true, false].each do |include_module|
+      [
+        MetaSpecChild.all_methods(include_module: include_module),
+        MetaSpecChild.new.all_methods(include_module: include_module),
+      ].each do |groups|
+        groups.keys.first.should eq("MetaSpecChild")
+        groups.has_key?("Class").should be_false
+        groups["MetaSpecChild"].map(&.name).should contain("child_method")
+        groups["MetaSpecChild"].map(&.name).should_not contain("child_class_method")
+        groups["MetaSpecParent"].map(&.name).should contain("parent_method")
+        groups.has_key?("MetaSpecMixin").should eq(include_module)
+        groups.has_key?("MetaSpecParentMixin").should eq(include_module)
+      end
+    end
+  end
+
+  it "preserves namespaces and concrete generic arguments in the receiver owner" do
+    [true, false].each do |include_module|
+      [
+        MetaSpecOwnerNamespace::Generic(Int32).all_methods(include_module: include_module),
+        MetaSpecOwnerNamespace::Generic(Int32).new.all_methods(include_module: include_module),
+      ].each do |groups|
+        groups.keys.first.should eq("MetaSpecOwnerNamespace::Generic(Int32)")
+        method = groups["MetaSpecOwnerNamespace::Generic(Int32)"].find { |entry| entry.name == "generic_owned" }.not_nil!
+        method.args.first.restriction.should eq("T")
+      end
+    end
+  end
+
   it "can exclude module methods and only walk the superclass chain" do
     groups = MetaSpecChild.new.all_methods(include_module: false)
 
@@ -92,6 +122,9 @@ class MetaSpecChild < MetaSpecParent
 
   def shared_method
   end
+
+  def self.child_class_method
+  end
 end
 
 module MetaSpecGenericMixin(T)
@@ -101,4 +134,11 @@ end
 
 class MetaSpecGenericReceiver
   include MetaSpecGenericMixin(String)
+end
+
+module MetaSpecOwnerNamespace
+  class Generic(T)
+    def generic_owned(value : T)
+    end
+  end
 end
