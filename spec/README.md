@@ -20,6 +20,10 @@ The regression tests for the six fixes are:
 
 `all_methods_spec.cr` covers owner grouping for class objects and instances,
 including namespaced generic types, overrides, mixins, and module exclusion.
+Comparable regressions cover the historical Number, String, Array, Tuple, and
+Enum fallback cases, other standard-library comparable types, and a custom
+generic comparable. They verify actual owner metadata and plain, colored, raw,
+and streamed output without pinning complete standard-library method lists.
 `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
 `signature_parts_spec.cr` checks that shared signature assembly distinguishes

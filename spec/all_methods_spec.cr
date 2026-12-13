@@ -1,4 +1,5 @@
 require "spec"
+require "semantic_version"
 require "../src/meta"
 
 describe "Object#all_methods" do
@@ -71,22 +72,72 @@ describe "Object#all_methods" do
   end
 
   it "handles Comparable ancestors with different generic arguments" do
-    [
-      1.all_methods,
-      "a".all_methods,
-      [1, 2].all_methods,
-      {1, 2}.all_methods,
-      MetaSpecEnum::One.all_methods,
-    ].each do |groups|
+    meta_spec_comparable_samples.each_value do |groups|
       groups.keys.any?(&.starts_with?("Comparable(")).should be_true
     end
   end
 
-  it "uses Comparable methods for Comparable ancestor entries" do
-    _, comparable_methods = 1.all_methods.find { |owner, _| owner.starts_with?("Comparable(") }.not_nil!
+  it "preserves the actual Comparable owner rather than replacing it with the generic template" do
+    meta_spec_comparable_samples.each do |label, groups|
+      owner, comparable_methods = groups.find { |name, _| name.starts_with?("Comparable(") }.not_nil!
 
-    comparable_methods.map(&.name).should contain("<")
-    comparable_methods.map(&.name).should contain("<=")
+      comparable_methods.map(&.name).should contain("<"), label
+      comparable_methods.map(&.name).should contain("<="), label
+      comparable_methods.each do |method|
+        method.owner.should eq(owner), label
+        method.class_method?.should be_false
+      end
+    end
+  end
+
+  it "prints previously bypassed Comparable ancestors with colors, raw fields, and streamed output" do
+    meta_spec_comparable_samples.each do |label, groups|
+      [false, true].each do |raw|
+        plain = AwesomePrint.format(groups, raw: raw, colors_enabled: false)
+        plain.should_not be_empty
+
+        [false, true].each do |colors_enabled|
+          inspector = AwesomePrint::Inspector.new(raw: raw, colors_enabled: colors_enabled)
+          formatted = AwesomePrint.format(groups, inspector)
+          formatted.gsub(/\e\[[\d;]*m/, "").should eq(plain), label
+
+          output = IO::Memory.new
+          inspector.write_awesome(output, groups)
+          output.to_s.should eq(formatted), label
+        end
+      end
+    end
+  end
+end
+
+private def meta_spec_comparable_samples
+  {
+    "Int32"           => 1.all_methods,
+    "Int64"           => 1_i64.all_methods,
+    "Float64"         => 1.0.all_methods,
+    "String"          => "a".all_methods,
+    "Array"           => [1, 2].all_methods,
+    "Tuple"           => {1, 2}.all_methods,
+    "Enum"            => MetaSpecEnum::One.all_methods,
+    "Char"            => 'a'.all_methods,
+    "Time"            => Time.unix(0).all_methods,
+    "Time::Span"      => 1.second.all_methods,
+    "Path"            => Path.new("example").all_methods,
+    "SemanticVersion" => SemanticVersion.new(1, 2, 3).all_methods,
+    "Generic"         => MetaSpecComparableGeneric(Int32).new(1).all_methods,
+  }
+end
+
+class MetaSpecComparableGeneric(T)
+  include Comparable(self)
+
+  getter value : T
+
+  def initialize(@value : T)
+  end
+
+  def <=>(other : self)
+    value <=> other.value
   end
 end
 
