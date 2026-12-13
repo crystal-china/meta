@@ -4,10 +4,10 @@ require "../src/meta"
 describe "Method source display" do
   it "explicitly adds reflected source locations while preserving the original method" do
     [
-      {MetaSpecSourceDisplay::Receiver.methods, "call"},
-      {MetaSpecSourceDisplay::Receiver.new.methods, "call"},
-      {MetaSpecSourceDisplay::Receiver.class_methods, "build"},
-      {methods, "meta_spec_source_display_top"},
+      {MetaSpecSourceDisplay::Receiver.methods.values.first, "call"},
+      {MetaSpecSourceDisplay::Receiver.new.methods.values.first, "call"},
+      {MetaSpecSourceDisplay::Receiver.class_methods.values.first, "build"},
+      {methods["Top-level"], "meta_spec_source_display_top"},
     ].each do |methods, name|
       method = methods.find { |entry| entry.name == name }.not_nil!
       signature = method.to_s
@@ -41,7 +41,7 @@ describe "Method source display" do
   end
 
   it "colors the signature and source separately without changing their text" do
-    method = MetaSpecSourceDisplay::Receiver.methods.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecSourceDisplay::Receiver.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
     display = method.with_source
     output = AwesomePrint.format(display, colors_enabled: true, width: nil)
 
@@ -70,7 +70,7 @@ describe "Method source display" do
   end
 
   it "expands the original method metadata in raw mode" do
-    method = MetaSpecSourceDisplay::Receiver.class_methods.find { |entry| entry.name == "build" }.not_nil!
+    method = MetaSpecSourceDisplay::Receiver.class_methods.values.first.find { |entry| entry.name == "build" }.not_nil!
 
     [false, true].each do |colors_enabled|
       AwesomePrint.format(method.with_source, raw: true, colors_enabled: colors_enabled).should eq(

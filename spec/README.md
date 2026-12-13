@@ -14,10 +14,14 @@ The regression tests for the six fixes are:
 | `false` and `nil` defaults at all three method entry points | [default_values_spec.cr](default_values_spec.cr) |
 | Generic subclass identities and branch isolation | [subclasses_spec.cr](subclasses_spec.cr) |
 | Method arguments, blocks, visibility, free variables, and overloads | [method_signatures_spec.cr](method_signatures_spec.cr) |
-| Typed empty metadata arrays | [empty_collections_spec.cr](empty_collections_spec.cr) |
+| Empty metadata arrays and retained empty method groups | [empty_collections_spec.cr](empty_collections_spec.cr) |
 | Root termination and concrete generic superclass chains | [superclasses_spec.cr](superclasses_spec.cr) |
 | Symmetric equality and consistent Set/Hash keys | [type_equality_spec.cr](type_equality_spec.cr) |
 
+`method_groups_spec.cr` checks the common Hash return format for instance,
+class, module, struct, generic, and top-level queries, plus direct grouped
+printing through `format` and `ap!`, including raw output. Empty groups are
+checked in `empty_collections_spec.cr` and `method_ordering_spec.cr`.
 `all_methods_spec.cr` covers owner grouping for class objects and instances,
 including namespaced generic types, overrides, mixins, and module exclusion.
 Comparable regressions cover the historical Number, String, Array, Tuple, and

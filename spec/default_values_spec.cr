@@ -3,28 +3,28 @@ require "../src/meta"
 
 describe "Method default values" do
   it "preserves false and nil defaults in instance methods" do
-    MetaSpecDefaults.methods.find { |method| method.name == "with_defaults" }.not_nil!.to_s.should eq(
+    MetaSpecDefaults.methods.values.first.find { |method| method.name == "with_defaults" }.not_nil!.to_s.should eq(
       "def with_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = \"\")"
     )
   end
 
   it "preserves false and nil defaults in class methods" do
-    MetaSpecDefaults.class_methods.find { |method| method.name == "with_defaults" }.not_nil!.to_s.should eq(
+    MetaSpecDefaults.class_methods.values.first.find { |method| method.name == "with_defaults" }.not_nil!.to_s.should eq(
       "def with_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = \"\")"
     )
   end
 
   it "preserves false and nil defaults in top-level methods" do
-    methods.find { |method| method.name == "meta_spec_defaults" }.not_nil!.to_s.should eq(
+    methods["Top-level"].find { |method| method.name == "meta_spec_defaults" }.not_nil!.to_s.should eq(
       "def meta_spec_defaults(required, disabled = false, optional = nil, enabled = true, count = 0, label = \"\")"
     )
   end
 
   it "exposes default source text and distinguishes missing defaults from nil defaults" do
     [
-      {MetaSpecDefaults.methods, "with_defaults"},
-      {MetaSpecDefaults.class_methods, "with_defaults"},
-      {methods, "meta_spec_defaults"},
+      {MetaSpecDefaults.methods.values.first, "with_defaults"},
+      {MetaSpecDefaults.class_methods.values.first, "with_defaults"},
+      {methods["Top-level"], "meta_spec_defaults"},
     ].each do |method_list, name|
       method = method_list.find { |method| method.name == name }.not_nil!
 

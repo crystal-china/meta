@@ -8,8 +8,8 @@ describe "Meta" do
   end
 
   it "lists class methods declared on the receiver" do
-    foo_names = Foo.class_methods.map(&.name)
-    bar_names = Bar.class_methods.map(&.name)
+    foo_names = Foo.class_methods["Foo"].map(&.name)
+    bar_names = Bar.class_methods["Bar"].map(&.name)
 
     foo_names.should contain("cfoo")
     foo_names.should_not contain("foo1")
@@ -45,8 +45,8 @@ describe "Meta" do
   end
 
   it "lists an object's own methods without inherited or included methods" do
-    foo_names = Foo.new.methods.map(&.name)
-    bar_names = Bar.new.methods.map(&.name)
+    foo_names = Foo.new.methods["Foo"].map(&.name)
+    bar_names = Bar.new.methods["Bar"].map(&.name)
 
     foo_names.should contain("foo1")
     foo_names.should contain("foo2")
@@ -61,7 +61,7 @@ describe "Meta" do
   end
 
   it "lists instance methods through the class entry point" do
-    names = Foo.methods.map(&.name)
+    names = Foo.methods["Foo"].map(&.name)
 
     names.should contain("foo1")
     names.should contain("foo2")
@@ -70,7 +70,7 @@ describe "Meta" do
   end
 
   it "can query methods declared in a module" do
-    names = M.methods.map(&.name)
+    names = M.methods["M"].map(&.name)
 
     names.should contain("m1")
     names.should contain("m2")

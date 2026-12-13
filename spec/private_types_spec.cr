@@ -4,7 +4,9 @@ require "../src/meta"
 
 describe "File-private type metadata" do
   it "queries a private class without resolving the public type of the same name" do
-    methods = MetaSpecPrivateFixture.type.methods
+    groups = MetaSpecPrivateFixture.type.methods
+    groups.keys.should eq(["MetaSpecPrivateNameCollision"])
+    methods = groups["MetaSpecPrivateNameCollision"]
 
     methods.map(&.name).should contain("private_type_method")
     methods.map(&.name).should_not contain("public_type_method")
@@ -14,16 +16,16 @@ describe "File-private type metadata" do
   end
 
   it "queries class methods and instances of a private class from another file" do
-    method = MetaSpecPrivateFixture.type.class_methods.find { |entry| entry.name == "private_class_method" }.not_nil!
+    method = MetaSpecPrivateFixture.type.class_methods.values.first.find { |entry| entry.name == "private_class_method" }.not_nil!
     method.class_method?.should be_true
     method.owner.should eq("MetaSpecPrivateNameCollision")
-    MetaSpecPrivateFixture.instance.methods.map(&.name).should contain("private_type_method")
-    MetaSpecPrivateFixture.value.methods.map(&.name).should contain("value_method")
-    MetaSpecPrivateFixture.mixin.methods.map(&.name).should contain("mixed_method")
+    MetaSpecPrivateFixture.instance.methods.values.first.map(&.name).should contain("private_type_method")
+    MetaSpecPrivateFixture.value.methods.values.first.map(&.name).should contain("value_method")
+    MetaSpecPrivateFixture.mixin.methods.values.first.map(&.name).should contain("mixed_method")
   end
 
   it "preserves declared annotations in a private generic type with a private type argument" do
-    method = MetaSpecPrivateFixture.generic_type.methods.find { |method| method.name == "generic_method" }.not_nil!
+    method = MetaSpecPrivateFixture.generic_type.methods.values.first.find { |method| method.name == "generic_method" }.not_nil!
 
     method.args.first.restriction.should eq("T")
     method.return_type.should eq("T")
@@ -75,15 +77,15 @@ describe "File-private type metadata" do
   end
 
   it "sorts private type queries without resolving their names as public constants" do
-    methods = MetaSpecPrivateFixture.type.methods(sort: true)
-    methods.map(&.name).should eq(MetaSpecPrivateFixture.type.methods.map(&.name).sort)
+    methods = MetaSpecPrivateFixture.type.methods(sort: true).values.first
+    methods.map(&.name).should eq(MetaSpecPrivateFixture.type.methods.values.first.map(&.name).sort)
     methods.map(&.name).should_not contain("public_type_method")
-    MetaSpecPrivateFixture.type.class_methods(sort: true).map(&.name).should eq(MetaSpecPrivateFixture.type.class_methods.map(&.name).sort)
+    MetaSpecPrivateFixture.type.class_methods(sort: true).values.first.map(&.name).should eq(MetaSpecPrivateFixture.type.class_methods.values.first.map(&.name).sort)
 
     groups = MetaSpecPrivateFixture.instance.all_methods(sort: true)
     groups.keys.should eq(MetaSpecPrivateFixture.instance.all_methods.keys)
     groups.each_value { |entries| entries.map(&.name).should eq(entries.map(&.name).sort) }
-    MetaSpecPrivateFixture.generic_type.methods(sort: true).find { |entry| entry.name == "generic_method" }.not_nil!.owner.should eq("MetaSpecPrivateGeneric(MetaSpecPrivatePayload)")
+    MetaSpecPrivateFixture.generic_type.methods(sort: true).values.first.find { |entry| entry.name == "generic_method" }.not_nil!.owner.should eq("MetaSpecPrivateGeneric(MetaSpecPrivatePayload)")
   end
 end
 

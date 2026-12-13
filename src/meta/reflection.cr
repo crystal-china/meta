@@ -105,22 +105,22 @@ class Class
     all_subclasses
   end
 
-  def methods(*, sort : Bool = false)
-    __meta_build_methods(:instance, sort: sort)
+  def methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    { {{@type.stringify}} => __meta_build_methods(:instance, sort: sort) }
   end
 
-  def class_methods(*, sort : Bool = false)
-    __meta_build_methods(:instance, class_methods: true, sort: sort)
+  def class_methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    { {{@type.stringify}} => __meta_build_methods(:instance, class_methods: true, sort: sort) }
   end
 end
 
 class Object
-  def methods(*, sort : Bool = false)
-    __meta_build_methods(:instance, sort: sort)
+  def methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    { {{@type.stringify}} => __meta_build_methods(:instance, sort: sort) }
   end
 
   def all_methods(include_module : Bool = true, *, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    a = { {{@type.stringify}} => methods(sort: sort) }
+    a = methods(sort: sort)
 
     {% for ancestor, index in @type.ancestors %}
       if include_module || {{!ancestor.module?}}
@@ -163,18 +163,14 @@ class Object
   end
 end
 
-def methods(*, sort : Bool = false)
-  __meta_build_methods(sort: sort)
+def methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+  {"Top-level" => __meta_build_methods(sort: sort)}
 end
 
 module Crystal::Meta::Kernel
   # Lists this shard's public reflection helpers and its printer.
   private def meta_help : Nil
-    helpers = {
-      "Top-level" => ::methods(sort: true),
-      "Object"    => ::Object.methods(sort: true),
-      "Class"     => ::Class.methods(sort: true),
-    }.transform_values do |entries|
+    helpers = ::methods(sort: true).merge(::Object.methods(sort: true)).merge(::Class.methods(sort: true)).transform_values do |entries|
       entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public }
       entries.map { |entry| entry.as(Crystal::Meta::AbstractMethod | String) }
     end

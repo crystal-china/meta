@@ -3,7 +3,7 @@ require "../src/meta"
 
 describe "Signature part assembly" do
   it "identifies reflected method syntax from metadata" do
-    method = MetaSpecSignatureParts.methods.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecSignatureParts.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
     parts = [] of {Symbol, String}
     Crystal::Meta::SignatureParts.each(method) { |kind, text| parts << {kind, text} }
 

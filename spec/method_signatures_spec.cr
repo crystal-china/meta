@@ -3,35 +3,35 @@ require "../src/meta"
 
 describe "Method signatures" do
   it "preserves keyword splats, blocks, and free variables in instance methods" do
-    method = MetaSpecSignatures.methods.find { |method| method.name == "call" }.not_nil!
+    method = MetaSpecSignatures.methods.values.first.find { |method| method.name == "call" }.not_nil!
 
     method.to_s.should eq("def call(first : T, *rest : U, flag = false, **options, &block : (T -> U)) : U forall T, U")
   end
 
   it "preserves keyword splats, blocks, and free variables in class methods" do
-    method = MetaSpecSignatures.class_methods.find { |method| method.name == "call" }.not_nil!
+    method = MetaSpecSignatures.class_methods.values.first.find { |method| method.name == "call" }.not_nil!
 
     method.to_s.should eq("def call(first : T, *rest : U, flag = false, **options, &block : (T -> U)) : U forall T, U")
   end
 
   it "preserves keyword splats, blocks, and free variables in top-level methods" do
-    method = methods.find { |method| method.name == "meta_spec_call" }.not_nil!
+    method = methods["Top-level"].find { |method| method.name == "meta_spec_call" }.not_nil!
 
     method.to_s.should eq("def meta_spec_call(first : T, *rest : U, flag = false, **options, &block : (T -> U)) : U forall T, U")
   end
 
   it "includes method visibility in signatures" do
-    signatures = MetaSpecSignatures.methods.map(&.to_s)
+    signatures = MetaSpecSignatures.methods.values.first.map(&.to_s)
 
     signatures.should contain("private def hidden()")
     signatures.should contain("protected def guarded()")
-    MetaSpecSignatures.methods.find { |method| method.name == "hidden" }.not_nil!.visibility.should eq(:private)
-    MetaSpecSignatures.methods.find { |method| method.name == "guarded" }.not_nil!.visibility.should eq(:protected)
-    MetaSpecSignatures.class_methods.find { |method| method.name == "hidden" }.not_nil!.visibility.should eq(:private)
+    MetaSpecSignatures.methods.values.first.find { |method| method.name == "hidden" }.not_nil!.visibility.should eq(:private)
+    MetaSpecSignatures.methods.values.first.find { |method| method.name == "guarded" }.not_nil!.visibility.should eq(:protected)
+    MetaSpecSignatures.class_methods.values.first.find { |method| method.name == "hidden" }.not_nil!.visibility.should eq(:private)
   end
 
   it "formats keyword splats and blocks without positional arguments" do
-    signatures = MetaSpecSignatures.methods.map(&.to_s)
+    signatures = MetaSpecSignatures.methods.values.first.map(&.to_s)
 
     signatures.should contain("def options(**options)")
     signatures.should contain("def callback(&block : (Int32 -> String))")
@@ -41,9 +41,9 @@ describe "Method signatures" do
 
   it "exposes structured signature metadata through every method entry point" do
     [
-      {MetaSpecSignatures.methods, "call"},
-      {MetaSpecSignatures.class_methods, "call"},
-      {methods, "meta_spec_call"},
+      {MetaSpecSignatures.methods.values.first, "call"},
+      {MetaSpecSignatures.class_methods.values.first, "call"},
+      {methods["Top-level"], "meta_spec_call"},
     ].each do |method_list, name|
       method = method_list.find { |method| method.name == name }.not_nil!
 
@@ -59,7 +59,7 @@ describe "Method signatures" do
 
   it "reports block support for methods with yield or an unnamed block" do
     ["yielding", "unnamed"].each do |name|
-      method = MetaSpecSignatures.methods.find { |method| method.name == name }.not_nil!
+      method = MetaSpecSignatures.methods.values.first.find { |method| method.name == name }.not_nil!
 
       method.accepts_block?.should be_true
       method.block_arg.should be_nil
@@ -68,7 +68,7 @@ describe "Method signatures" do
   end
 
   it "returns absent metadata for methods without blocks, keyword splats, or free variables" do
-    method = MetaSpecSignatures.methods.find { |method| method.name == "hidden" }.not_nil!
+    method = MetaSpecSignatures.methods.values.first.find { |method| method.name == "hidden" }.not_nil!
 
     method.double_splat.should be_nil
     method.block_arg.should be_nil
@@ -77,15 +77,15 @@ describe "Method signatures" do
   end
 
   it "can query generic templates and union types" do
-    Comparable.methods.map(&.name).should contain("<")
-    (Int32 | String).methods.should be_empty
+    Comparable.methods.values.first.map(&.name).should contain("<")
+    (Int32 | String).methods.values.first.should be_empty
   end
 
   it "retains all overloads through each method entry point" do
     [
-      {MetaSpecSignatures.methods, "overloaded"},
-      {MetaSpecSignatures.class_methods, "overloaded"},
-      {methods, "meta_spec_overloaded"},
+      {MetaSpecSignatures.methods.values.first, "overloaded"},
+      {MetaSpecSignatures.class_methods.values.first, "overloaded"},
+      {methods["Top-level"], "meta_spec_overloaded"},
     ].each do |method_list, name|
       signatures = method_list.select { |method| method.name == name }.map do |method|
         {method.args.first.restriction.not_nil!, method.return_type.not_nil!}
@@ -96,14 +96,14 @@ describe "Method signatures" do
   end
 
   it "preserves keyword-only arguments and their false and nil defaults" do
-    method = MetaSpecSignatures.methods.find { |method| method.name == "keyword_only" }.not_nil!
+    method = MetaSpecSignatures.methods.values.first.find { |method| method.name == "keyword_only" }.not_nil!
 
     method.splat_index.should eq(0)
     method.to_s.should eq("def keyword_only(*, enabled = false, tag = nil)")
   end
 
   it "preserves a typed splat at the first argument position" do
-    method = MetaSpecSignatures.methods.find { |method| method.name == "rest_only" }.not_nil!
+    method = MetaSpecSignatures.methods.values.first.find { |method| method.name == "rest_only" }.not_nil!
 
     method.splat_index.should eq(0)
     method.args.map(&.name).should eq(["values"])
@@ -112,7 +112,7 @@ describe "Method signatures" do
   end
 
   it "preserves external and internal argument names" do
-    method = MetaSpecSignatures.methods.find { |method| method.name == "renamed" }.not_nil!
+    method = MetaSpecSignatures.methods.values.first.find { |method| method.name == "renamed" }.not_nil!
 
     method.args.first.name.should eq("external")
     method.args.first.internal_name.should eq("internal")
@@ -122,14 +122,14 @@ describe "Method signatures" do
 
   it "reports declared return types without substituting inferred types" do
     MetaSpecSignatures.new.inferred_return.should eq(1)
-    method_list = MetaSpecSignatures.methods
+    method_list = MetaSpecSignatures.methods.values.first
 
     method_list.find { |method| method.name == "declared_return" }.not_nil!.return_type.should eq("Int32")
     method_list.find { |method| method.name == "inferred_return" }.not_nil!.return_type.should be_nil
   end
 
   it "separates unnamed blocks from positional arguments and keyword splats" do
-    signatures = MetaSpecSignatures.methods.map(&.to_s)
+    signatures = MetaSpecSignatures.methods.values.first.map(&.to_s)
 
     signatures.should contain("def yielding_value(value, &)")
     signatures.should contain("def yielding_options(**options, &)")

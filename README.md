@@ -117,7 +117,7 @@ class Foo
 end
 
 Foo.methods
-# => [def hello(name : String) : Nil]
+# => {"Foo" => [def hello(name : String) : Nil]}
 ```
 
 Each method exposes `double_splat` and `block_arg` as optional `Crystal::Meta::Arg`
@@ -153,12 +153,12 @@ class TypedExample(T)
 end
 
 TypedExample(Int32).new.echo(1) # => 1
-declared = TypedExample(Int32).methods.find { |method| method.name == "echo" }.not_nil!
+declared = TypedExample(Int32).methods["TypedExample(Int32)"].find { |method| method.name == "echo" }.not_nil!
 declared.args.first.restriction # => "T"
 declared.return_type            # => "T"
 
 TypedExample(Int32).new.inferred(1) # => 1
-inferred = TypedExample(Int32).methods.find { |method| method.name == "inferred" }.not_nil!
+inferred = TypedExample(Int32).methods["TypedExample(Int32)"].find { |method| method.name == "inferred" }.not_nil!
 inferred.args.first.restriction # => nil
 inferred.return_type            # => nil
 ```
@@ -172,7 +172,7 @@ Use `method.with_source` to explicitly display the signature with its source
 location:
 
 ```crystal
-method = Foo.methods.find { |entry| entry.name == "hello" }.not_nil!
+method = Foo.methods["Foo"].find { |entry| entry.name == "hello" }.not_nil!
 ap! method.with_source
 # def hello(name : String) : Nil # /path/to/example.cr:42
 
@@ -186,8 +186,8 @@ filenames leave just the signature. Colors follow the current awesome_print
 configuration, and `raw: true` expands the original method's fields.
 
 `Method#owner : String?` identifies the declaring class or module by name and
-matches the corresponding `all_methods` group. It preserves generic arguments,
-such as `"TypedExample(Int32)"`; a generic template retains its parameter names.
+matches its class or module group in every method query. It preserves generic
+arguments, such as `"TypedExample(Int32)"`; a generic template retains its parameter names.
 Class methods use the containing type name, such as `"Foo"`, without a `.class`
 suffix. Top-level methods have no owner (`nil`). Manually constructed methods
 also default to `owner: nil`, and can supply an owner explicitly. The owner is
@@ -268,7 +268,26 @@ wrapped = Crystal::Meta::Type.new(String)
 wrapped.type == String # => true
 ```
 
-`all_methods` returns methods grouped by the class or module they come from:
+`methods`, `class_methods`, and `all_methods` all return
+`Hash(String, Array(Crystal::Meta::AbstractMethod))`, grouped by the declaring
+class or module. `methods` includes only the receiver's own instance methods;
+`class_methods` includes only its own class methods. Both return a single group.
+`all_methods` also includes ancestor groups.
+
+Empty results retain their owner group, such as `{"Foo" => []}`. Top-level
+`methods` uses the display label `"Top-level"`; those method records still have
+`owner: nil`.
+
+All queries can be printed directly with `ap!`:
+
+```crystal
+ap! Foo.methods
+ap! Foo.class_methods
+ap! Foo.all_methods
+ap! methods
+```
+
+For example:
 
 ```crystal
 Foo.new.all_methods
@@ -292,8 +311,8 @@ ap! Foo.all_methods(sort: true).transform_values { |methods| methods.map(&.with_
 ```
 
 Queries retain compiler order by default (`sort: false`). Sorting is stable:
-same-name overloads keep their original relative order. `all_methods` sorts
-inside each owner group while preserving the groups' inheritance order.
+same-name overloads keep their original relative order. Every query sorts
+inside its owner groups; `all_methods` preserves the groups' inheritance order.
 `meta_help` uses the same name-ordering option.
 
 For readable output, use `ap!` from the `awesome_print` dependency loaded by meta.

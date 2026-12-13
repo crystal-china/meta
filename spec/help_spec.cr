@@ -36,7 +36,7 @@ describe "Meta help" do
   end
 
   it "is a private kernel method callable from an instance method" do
-    help = Crystal::Meta::Kernel.methods.find { |method| method.name == "meta_help" }.not_nil!
+    help = Crystal::Meta::Kernel.methods.values.first.find { |method| method.name == "meta_help" }.not_nil!
     help.visibility.should eq(:private)
 
     output = meta_spec_capture_help { MetaSpecHelpCaller.new.call.should be_nil }

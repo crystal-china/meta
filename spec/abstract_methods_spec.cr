@@ -3,7 +3,7 @@ require "../src/meta"
 
 describe "Abstract method metadata" do
   it "preserves abstract declarations, argument types, and visibility" do
-    methods = MetaSpecAbstractSignatures.methods
+    methods = MetaSpecAbstractSignatures.methods.values.first
     call = methods.find { |method| method.name == "call" }.not_nil!
 
     call.abstract?.should be_true
@@ -14,11 +14,11 @@ describe "Abstract method metadata" do
   end
 
   it "keeps concrete methods on an abstract class non-abstract" do
-    method = MetaSpecAbstractSignatures.methods.find { |entry| entry.name == "concrete" }.not_nil!
+    method = MetaSpecAbstractSignatures.methods.values.first.find { |entry| entry.name == "concrete" }.not_nil!
 
     method.abstract?.should be_false
     method.to_s.should eq("def concrete() : Int32")
-    MetaSpecAbstractSignatures.class_methods.find { |entry| entry.name == "concrete_class" }.not_nil!.abstract?.should be_false
+    MetaSpecAbstractSignatures.class_methods.values.first.find { |entry| entry.name == "concrete_class" }.not_nil!.abstract?.should be_false
   end
 
   it "distinguishes concrete overrides from abstract class and module declarations" do
@@ -27,7 +27,7 @@ describe "Abstract method metadata" do
     groups["MetaSpecConcreteSignatures"].find { |method| method.name == "call" }.not_nil!.abstract?.should be_false
     groups["MetaSpecAbstractSignatures"].find { |method| method.name == "call" }.not_nil!.abstract?.should be_true
     groups["MetaSpecAbstractContract"].find { |method| method.name == "contract" }.not_nil!.abstract?.should be_true
-    MetaSpecAbstractContract.methods.find { |method| method.name == "contract" }.not_nil!.abstract?.should be_true
+    MetaSpecAbstractContract.methods.values.first.find { |method| method.name == "contract" }.not_nil!.abstract?.should be_true
   end
 end
 
