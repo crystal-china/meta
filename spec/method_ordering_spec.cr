@@ -144,7 +144,7 @@ describe "Method name ordering" do
 
   it "preserves sorted order when source display and streamed printing are used" do
     display = MetaSpecMethodOrdering::Receiver.methods(sort: true).map(&.with_source)
-    inspector = AwesomePrint::Inspector.new(colors_enabled: false, index: false)
+    inspector = AwesomePrint::Inspector.new(colors_enabled: false, index: false, width: nil)
     formatted = AwesomePrint.format(display, inspector)
     positions = display.map { |method| formatted.index(method.to_s).not_nil! }
 

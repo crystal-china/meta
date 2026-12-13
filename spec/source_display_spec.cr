@@ -36,20 +36,20 @@ describe "Method source display" do
       method = groups[owner].find { |entry| entry.name == name }.not_nil!
       location = "#{method.filename.not_nil!}:#{method.line_number.not_nil!}"
 
-      AwesomePrint.format(method.with_source, colors_enabled: false).should eq("#{method.to_s} # #{location}")
+      AwesomePrint.format(method.with_source, colors_enabled: false, width: nil).should eq("#{method.to_s} # #{location}")
     end
   end
 
   it "colors the signature and source separately without changing their text" do
     method = MetaSpecSourceDisplay::Receiver.methods.find { |entry| entry.name == "call" }.not_nil!
     display = method.with_source
-    output = AwesomePrint.format(display, colors_enabled: true)
+    output = AwesomePrint.format(display, colors_enabled: true, width: nil)
 
     output.should contain(AwesomePrint::Colors.keyword("def"))
     output.should contain(AwesomePrint::Colors.symbol("call"))
     output.should end_with(AwesomePrint::Colors.gray("# #{method.filename}:#{method.line_number}"))
     output.gsub(/\e\[[\d;]*m/, "").should eq(display.to_s)
-    AwesomePrint.format(display, colors_enabled: false).should eq(display.to_s)
+    AwesomePrint.format(display, colors_enabled: false, width: nil).should eq(display.to_s)
   end
 
   it "handles missing filenames and line numbers without inventing a location" do
@@ -64,8 +64,8 @@ describe "Method source display" do
       display = method.with_source
 
       display.to_s.should eq("def call()#{suffix}")
-      AwesomePrint.format(display, colors_enabled: false).should eq(display.to_s)
-      AwesomePrint.format(display, colors_enabled: true).gsub(/\e\[[\d;]*m/, "").should eq(display.to_s)
+      AwesomePrint.format(display, colors_enabled: false, width: nil).should eq(display.to_s)
+      AwesomePrint.format(display, colors_enabled: true, width: nil).gsub(/\e\[[\d;]*m/, "").should eq(display.to_s)
     end
   end
 
@@ -85,9 +85,9 @@ describe "Method source display" do
 
     [false, true].each do |raw|
       [false, true].each do |colors_enabled|
-        formatted = AwesomePrint.format(display, raw: raw, colors_enabled: colors_enabled, indent_size: 2, index: false)
+        formatted = AwesomePrint.format(display, raw: raw, colors_enabled: colors_enabled, indent_size: 2, index: false, width: nil)
         output = meta_spec_capture_source_display do
-          ap! display, raw: raw, colors_enabled: colors_enabled, indent_size: 2, index: false
+          ap! display, raw: raw, colors_enabled: colors_enabled, indent_size: 2, index: false, width: nil
         end
 
         output.split('\n', 2)[1].should eq(formatted + "\n")

@@ -60,7 +60,7 @@ describe "Meta awesome_print integration" do
       method.inspect.should eq(method.to_s)
 
       [false, true].each do |colors_enabled|
-        output = AwesomePrint.format(method, colors_enabled: colors_enabled)
+        output = AwesomePrint.format(method, colors_enabled: colors_enabled, width: nil)
 
         meta_spec_print_without_colors(output).should eq(method.to_s)
         output.should eq(method.to_s) unless colors_enabled
@@ -87,7 +87,7 @@ describe "Meta awesome_print integration" do
 
   it "colors the keyword and name of a reflected public method" do
     method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "perform" }.not_nil!
-    output = AwesomePrint.format(method, colors_enabled: true)
+    output = AwesomePrint.format(method, colors_enabled: true, width: nil)
 
     output.should contain(AwesomePrint::Colors.keyword("def"))
     output.should contain(AwesomePrint::Colors.symbol("perform"))
@@ -104,7 +104,7 @@ describe "Meta awesome_print integration" do
       "protected_call" => ["protected", "def"],
     }.each do |name, keywords|
       method = methods.find { |entry| entry.name == name }.not_nil!
-      output = AwesomePrint.format(method, colors_enabled: true)
+      output = AwesomePrint.format(method, colors_enabled: true, width: nil)
 
       keywords.each { |keyword| output.should contain(AwesomePrint::Colors.keyword(keyword)) }
       output.should contain(AwesomePrint::Colors.symbol(name))
@@ -114,7 +114,7 @@ describe "Meta awesome_print integration" do
 
   it "colors argument aliases and delegates type and default fragments without quoting them" do
     methods = MetaSpecAwesomePrint::Signatures.methods
-    inspector = AwesomePrint::Inspector.new(colors_enabled: true)
+    inspector = AwesomePrint::Inspector.new(colors_enabled: true, width: nil)
 
     ["call", "callback", "[]?"].each do |name|
       method = methods.find { |entry| entry.name == name }.not_nil!
@@ -148,7 +148,7 @@ describe "Meta awesome_print integration" do
 
   it "colors splats, blocks, and forall parameters using their metadata roles" do
     method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "generic" }.not_nil!
-    output = AwesomePrint.format(method, colors_enabled: true)
+    output = AwesomePrint.format(method, colors_enabled: true, width: nil)
 
     ["first", "rest", "options", "block"].each do |name|
       output.should contain(AwesomePrint::Colors.variable(name))
@@ -164,14 +164,14 @@ describe "Meta awesome_print integration" do
     methods = MetaSpecAwesomePrint::Signatures.methods
     {"keyword_only" => "*", "yielding" => "&"}.each do |name, marker|
       method = methods.find { |entry| entry.name == name }.not_nil!
-      output = AwesomePrint.format(method, colors_enabled: true)
+      output = AwesomePrint.format(method, colors_enabled: true, width: nil)
 
       output.should contain(AwesomePrint::Colors.hash(marker))
       meta_spec_print_without_colors(output).should eq(method.to_s)
     end
 
     method = methods.find { |entry| entry.name == "[]?" }.not_nil!
-    output = AwesomePrint.format(method, colors_enabled: true)
+    output = AwesomePrint.format(method, colors_enabled: true, width: nil)
     output.should contain(AwesomePrint::Colors.symbol("[]?"))
     meta_spec_print_without_colors(output).should eq(method.to_s)
   end
@@ -197,7 +197,7 @@ describe "Meta awesome_print integration" do
     groups.keys.sort.should eq(owners.sort)
 
     [false, true].each do |raw|
-      output = meta_spec_print_without_colors(AwesomePrint.format(groups, raw: raw, colors_enabled: true))
+      output = meta_spec_print_without_colors(AwesomePrint.format(groups, raw: raw, colors_enabled: true, width: nil))
 
       owners.each { |owner| output.should contain(owner.inspect) }
       if raw
@@ -220,8 +220,8 @@ describe "Meta awesome_print integration" do
     {values, {"metadata" => values}}.each do |value|
       [false, true].each do |raw|
         [false, true].each do |colors_enabled|
-          formatted = AwesomePrint.format(value, raw: raw, colors_enabled: colors_enabled)
-          output = meta_spec_capture_print { ap! value, raw: raw, colors_enabled: colors_enabled }
+          formatted = AwesomePrint.format(value, raw: raw, colors_enabled: colors_enabled, width: nil)
+          output = meta_spec_capture_print { ap! value, raw: raw, colors_enabled: colors_enabled, width: nil }
 
           output.split('\n', 2)[1].should eq(formatted + "\n")
           plain = meta_spec_print_without_colors(formatted)
@@ -293,7 +293,7 @@ describe "Meta awesome_print integration" do
     values << values
 
     [false, true].each do |raw|
-      inspector = AwesomePrint::Inspector.new(raw: raw, index: false, indent_size: 2, colors_enabled: false)
+      inspector = AwesomePrint::Inspector.new(raw: raw, index: false, indent_size: 2, colors_enabled: false, width: nil)
       output = AwesomePrint.format(values, inspector)
 
       output.should contain("[...]")
@@ -306,7 +306,7 @@ describe "Meta awesome_print integration" do
       AwesomePrint.format(values, inspector).should eq(output)
 
       printed = meta_spec_capture_print do
-        ap! values, raw: raw, index: false, indent_size: 2, colors_enabled: false
+        ap! values, raw: raw, index: false, indent_size: 2, colors_enabled: false, width: nil
       end
       printed.split('\n', 2)[1].should eq(output + "\n")
     end

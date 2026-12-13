@@ -2,10 +2,54 @@ module Crystal::Meta
   # :nodoc:
   class SignatureFormatter < AwesomePrint::Formatters::BaseFormatter
     def format(value : Method | Arg | MethodWithSource) : String
+      if value.is_a?(Arg) || !inspector.multiline || inspector.width.nil?
+        return format_flat(value)
+      end
+
+      parts = [] of {Symbol, String}
+      SignatureParts.each(value) { |kind, text| parts << {kind, text} }
+      opening = parts.index { |kind, _| kind == :arguments_start }.not_nil!
+      closing = parts.index { |kind, _| kind == :arguments_end }.not_nil!
+      source = parts.index { |kind, _| kind == :source_break } || parts.size
+
+      AwesomePrint.layout(inspector) do |layout|
+        layout.group do
+          # A source location can wrap while a fitting signature stays flat.
+          layout.group do
+            write_parts(layout, parts, 0, opening + 1)
+            if closing > opening + 1
+              layout.nest do
+                layout.breakable("")
+                write_parts(layout, parts, opening + 1, closing)
+              end
+              layout.breakable("")
+            end
+            write_parts(layout, parts, closing, source)
+          end
+          if source < parts.size
+            layout.breakable
+            write_parts(layout, parts, source + 1, parts.size)
+          end
+        end
+      end
+    end
+
+    private def format_flat(value) : String
       return value.to_s unless inspector.colorize?
 
       String.build do |io|
         SignatureParts.each(value) { |kind, text| io << format_part(kind, text) }
+      end
+    end
+
+    private def write_parts(layout, parts, first : Int32, last : Int32) : Nil
+      (first...last).each do |index|
+        kind, text = parts[index]
+        if kind == :argument_break
+          layout.breakable(text)
+        else
+          layout.text(format_part(kind, text))
+        end
       end
     end
 
@@ -23,7 +67,7 @@ module Crystal::Meta
         colorize(text, :variable)
       when :type_variable
         colorize(text, :class)
-      when :punctuation
+      when :punctuation, :arguments_start, :arguments_end
         colorize(text, :hash)
       when :source_location
         colorize(text, :gray)

@@ -34,6 +34,11 @@ prefix colors, argument aliases, splats, blocks, and `forall`. Type and default
 fragments are checked against awesome_print's public highlighter, including
 symbol and escaped string defaults. Type colors match native classes, and raw
 mode expands metadata fields.
+Canonical signature comparisons use `width: nil` to keep them independent of
+automatic wrapping. `signature_layout_spec.cr` uses real reflected methods to
+check the default width, exact fit boundaries, colors, intact type and default
+fragments, splats, blocks, `forall`, nested prefixes, source-location groups,
+disabled wrapping, raw output, and consistency with streamed `ap!` output.
 `all_methods` owner groups, mixed arrays, and nested hashes exercise abstract
 metadata collections and consistency between `AwesomePrint.format` and `ap!`
 without snapshotting layouts or source paths.

@@ -207,7 +207,25 @@ Default values contain source text: a missing default is `nil`, while an explici
 Method and argument printing uses structured metadata to color signature elements.
 Type and default expression fragments use awesome_print's basic source coloring.
 `to_s` and `inspect` remain plain text; disabling colors preserves the same
-signature, while `raw: true` expands the metadata fields instead.
+signature elements, while `raw: true` expands the metadata fields instead.
+
+Awesome_print 0.4.1 or later wraps long method signatures at a default width of
+80 columns. Meta supplies breakpoints between parameters, keeping each type
+expression and default value intact. Indentation, array indices, mapping keys,
+and visible text width are handled by awesome_print; ANSI color codes do not
+count toward the width. A single parameter or source path can exceed the target
+width. Source locations from `with_source` can move to a separate line.
+
+```crystal
+ap! Foo.methods(sort: true), width: 100
+ap! Foo.methods(sort: true), width: nil      # Disable automatic wrapping.
+ap! Foo.methods(sort: true), multiline: false
+```
+
+Wrapping changes only the whitespace at these boundaries. `to_s` and `inspect`
+keep their canonical signatures regardless of the printer's width. Use
+`width: nil` when comparing formatted output with those strings; with colors
+enabled, also remove ANSI sequences before comparing.
 
 ```crystal
 Foo.new.methods

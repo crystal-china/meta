@@ -1,6 +1,7 @@
 module Crystal::Meta
   # :nodoc:
   # Streams signature parts for plain text and formatter-specific rendering.
+  # Break roles carry the original spaces; layout may replace them with newlines.
   module SignatureParts
     def self.each(value : MethodWithSource, &)
       method = value.method
@@ -12,7 +13,7 @@ module Crystal::Meta
           if line = method.line_number
             location = "#{filename}:#{line}"
           end
-          yield :whitespace, " "
+          yield :source_break, " "
           yield :source_location, "# #{location}"
         end
       end
@@ -30,14 +31,14 @@ module Crystal::Meta
       yield :keyword, "def"
       yield :whitespace, " "
       yield :method_name, method.name
-      yield :punctuation, "("
+      yield :arguments_start, "("
 
       args = method.args
       splat_index = method.splat_index
       args.each_with_index do |arg, index|
         if index > 0
           yield :punctuation, ","
-          yield :whitespace, " "
+          yield :argument_break, " "
         end
         yield :punctuation, "*" if splat_index && index == splat_index
         each(arg) { |kind, text| yield kind, text }
@@ -45,7 +46,7 @@ module Crystal::Meta
       if double_splat = method.double_splat
         unless args.empty?
           yield :punctuation, ","
-          yield :whitespace, " "
+          yield :argument_break, " "
         end
         yield :punctuation, "**"
         each(double_splat) { |kind, text| yield kind, text }
@@ -53,18 +54,18 @@ module Crystal::Meta
       if block_arg = method.block_arg
         unless args.empty? && method.double_splat.nil?
           yield :punctuation, ","
-          yield :whitespace, " "
+          yield :argument_break, " "
         end
         yield :punctuation, "&"
         each(block_arg) { |kind, text| yield kind, text }
       elsif method.accepts_block?
         unless args.empty? && method.double_splat.nil?
           yield :punctuation, ","
-          yield :whitespace, " "
+          yield :argument_break, " "
         end
         yield :punctuation, "&"
       end
-      yield :punctuation, ")"
+      yield :arguments_end, ")"
       if return_type = method.return_type
         yield :whitespace, " "
         yield :punctuation, ":"
