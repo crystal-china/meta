@@ -99,41 +99,7 @@ module Crystal::Meta
     end
 
     def to_s(io : IO)
-      splat_index = @splat_index
-
-      io << @visibility << ' ' unless @visibility == :public
-      io << "abstract " if @abstract
-      io << "def "
-      io << @name
-      io << '('
-      @args.each_with_index do |arg, i|
-        io << ", " if i > 0
-
-        if splat_index && i == splat_index
-          io << "*"
-        end
-        io << arg
-      end
-      if double_splat = @double_splat
-        io << ", " unless @args.empty?
-        io << "**" << double_splat
-      end
-      if block_arg = @block_arg
-        io << ", " unless @args.empty? && @double_splat.nil?
-        io << '&' << block_arg
-      elsif @accepts_block
-        io << ", " unless @args.empty? && @double_splat.nil?
-        io << '&'
-      end
-      io << ')'
-      if return_type = @return_type
-        io << " : "
-        io << return_type
-      end
-      unless @free_vars.empty?
-        io << " forall "
-        @free_vars.join(io, ", ")
-      end
+      SignatureParts.each(self) { |_, text| io << text }
     end
 
     def inspect(io : IO)
@@ -156,21 +122,102 @@ module Crystal::Meta
     end
 
     def to_s(io : IO)
-      io << @name
-      if @internal_name != @name
-        io << ' '
-        io << @internal_name
-      end
-      if restriction = @restriction
-        io << " : " << restriction
-      end
-      if default_value = @default_value
-        io << " = " << default_value
-      end
+      SignatureParts.each(self) { |_, text| io << text }
     end
 
     def inspect(io : IO)
       to_s(io)
+    end
+  end
+
+  # :nodoc:
+  # Streams signature parts for plain text and formatter-specific rendering.
+  module SignatureParts
+    def self.each(method : Method, &)
+      unless method.visibility == :public
+        yield :keyword, method.visibility.to_s
+        yield :whitespace, " "
+      end
+      if method.abstract?
+        yield :keyword, "abstract"
+        yield :whitespace, " "
+      end
+      yield :keyword, "def"
+      yield :whitespace, " "
+      yield :method_name, method.name
+      yield :punctuation, "("
+
+      args = method.args
+      splat_index = method.splat_index
+      args.each_with_index do |arg, index|
+        if index > 0
+          yield :punctuation, ","
+          yield :whitespace, " "
+        end
+        yield :punctuation, "*" if splat_index && index == splat_index
+        each(arg) { |kind, text| yield kind, text }
+      end
+      if double_splat = method.double_splat
+        unless args.empty?
+          yield :punctuation, ","
+          yield :whitespace, " "
+        end
+        yield :punctuation, "**"
+        each(double_splat) { |kind, text| yield kind, text }
+      end
+      if block_arg = method.block_arg
+        unless args.empty? && method.double_splat.nil?
+          yield :punctuation, ","
+          yield :whitespace, " "
+        end
+        yield :punctuation, "&"
+        each(block_arg) { |kind, text| yield kind, text }
+      elsif method.accepts_block?
+        unless args.empty? && method.double_splat.nil?
+          yield :punctuation, ","
+          yield :whitespace, " "
+        end
+        yield :punctuation, "&"
+      end
+      yield :punctuation, ")"
+      if return_type = method.return_type
+        yield :whitespace, " "
+        yield :punctuation, ":"
+        yield :whitespace, " "
+        yield :type_expression, return_type
+      end
+      unless method.free_vars.empty?
+        yield :whitespace, " "
+        yield :keyword, "forall"
+        yield :whitespace, " "
+        method.free_vars.each_with_index do |name, index|
+          if index > 0
+            yield :punctuation, ","
+            yield :whitespace, " "
+          end
+          yield :type_variable, name
+        end
+      end
+    end
+
+    def self.each(arg : Arg, &)
+      yield :argument_name, arg.name
+      if arg.internal_name != arg.name
+        yield :whitespace, " "
+        yield :argument_name, arg.internal_name
+      end
+      if restriction = arg.restriction
+        yield :whitespace, " "
+        yield :punctuation, ":"
+        yield :whitespace, " "
+        yield :type_expression, restriction
+      end
+      if default_value = arg.default_value
+        yield :whitespace, " "
+        yield :punctuation, "="
+        yield :whitespace, " "
+        yield :default_expression, default_value
+      end
     end
   end
 end

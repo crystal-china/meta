@@ -22,6 +22,8 @@ The regression tests for the six fixes are:
 including namespaced generic types, overrides, mixins, and module exclusion.
 `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
+`signature_parts_spec.cr` checks that shared signature assembly distinguishes
+metadata roles while preserving type and default source fragments verbatim.
 `awesome_print_spec.cr` uses reflected methods, arguments, and types to check
 signature preservation with colors enabled or disabled, public method keyword
 and name colors, type colors against native classes, and raw field expansion.
