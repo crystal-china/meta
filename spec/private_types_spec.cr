@@ -87,6 +87,17 @@ describe "File-private type metadata" do
     groups.each_value { |entries| entries.map(&.name).should eq(entries.map(&.name).sort) }
     MetaSpecPrivateFixture.generic_type.methods(sort: true).values.first.find { |entry| entry.name == "generic_method" }.not_nil!.owner.should eq("MetaSpecPrivateGeneric(MetaSpecPrivatePayload)")
   end
+
+  it "filters private types and mixins using their metadata without resolving constants" do
+    own = MetaSpecPrivateFixture.type.methods(name: "private_type_method", owner: "MetaSpecPrivateNameCollision", visibility: :public)
+    own.keys.should eq(["MetaSpecPrivateNameCollision"])
+    own.values.first.map(&.name).should eq(["private_type_method"])
+    MetaSpecPrivateFixture.type.class_methods(name: "private_class_method", include_empty: false).values.first.map(&.name).should eq(["private_class_method"])
+
+    groups = MetaSpecPrivateFixture.instance.all_methods(name: "mixed_generic", owner: /MetaSpecPrivateGenericMixin/, include_empty: false)
+    groups.keys.should eq(["MetaSpecPrivateGenericMixin(String)"])
+    groups.values.first.map(&.name).should eq(["mixed_generic"])
+  end
 end
 
 class MetaSpecPrivateNameCollision

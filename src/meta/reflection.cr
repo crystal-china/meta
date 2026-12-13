@@ -1,5 +1,5 @@
 # A file-private macro keeps @type in the calling method's scope.
-private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil, sort = false)
+private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil)
   {% owner = type == :instance ? @type : type ? type.resolve : @top_level %}
   {% owner = owner.ancestors[ancestor_index] if ancestor_index %}
   {% owner_name = type ? owner.stringify : nil %}
@@ -50,7 +50,6 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
         ),
       {% end %}
     ] of Crystal::Meta::AbstractMethod
-    %entries.sort_by!(&.name) if {{sort}}
     %entries
   end
 end
@@ -105,30 +104,68 @@ class Class
     all_subclasses
   end
 
-  def methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    { {{@type.stringify}} => __meta_build_methods(:instance, sort: sort) }
+  def methods(
+    *,
+    name : String | Regex | Nil = nil,
+    owner : String | Regex | Nil = nil,
+    visibility : Symbol? = nil,
+    sort : Bool = false,
+    include_empty : Bool = true,
+  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    Crystal::Meta::MethodQuery.apply(
+      { {{@type.stringify}} => __meta_build_methods(:instance) },
+      name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
+    )
   end
 
-  def class_methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    { {{@type.stringify}} => __meta_build_methods(:instance, class_methods: true, sort: sort) }
+  def class_methods(
+    *,
+    name : String | Regex | Nil = nil,
+    owner : String | Regex | Nil = nil,
+    visibility : Symbol? = nil,
+    sort : Bool = false,
+    include_empty : Bool = true,
+  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    Crystal::Meta::MethodQuery.apply(
+      { {{@type.stringify}} => __meta_build_methods(:instance, class_methods: true) },
+      name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
+    )
   end
 end
 
 class Object
-  def methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    { {{@type.stringify}} => __meta_build_methods(:instance, sort: sort) }
+  def methods(
+    *,
+    name : String | Regex | Nil = nil,
+    owner : String | Regex | Nil = nil,
+    visibility : Symbol? = nil,
+    sort : Bool = false,
+    include_empty : Bool = true,
+  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    Crystal::Meta::MethodQuery.apply(
+      { {{@type.stringify}} => __meta_build_methods(:instance) },
+      name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
+    )
   end
 
-  def all_methods(include_module : Bool = true, *, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    a = methods(sort: sort)
+  def all_methods(
+    include_module : Bool = true, *,
+    name : String | Regex | Nil = nil,
+    owner : String | Regex | Nil = nil,
+    visibility : Symbol? = nil,
+    sort : Bool = false,
+    include_empty : Bool = true,
+  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+    a = methods
 
     {% for ancestor, index in @type.ancestors %}
       if include_module || {{!ancestor.module?}}
-        a[{{ancestor.stringify}}] = __meta_build_methods(:instance, ancestor_index: {{index}}, sort: sort)
+        a[{{ancestor.stringify}}] = __meta_build_methods(:instance, ancestor_index: {{index}})
       end
     {% end %}
 
-    a
+    Crystal::Meta::MethodQuery.apply(
+      a, name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty)
   end
 
   def instance_vars : Array(String)
@@ -163,8 +200,18 @@ class Object
   end
 end
 
-def methods(*, sort : Bool = false) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-  {"Top-level" => __meta_build_methods(sort: sort)}
+def methods(
+  *,
+  name : String | Regex | Nil = nil,
+  owner : String | Regex | Nil = nil,
+  visibility : Symbol? = nil,
+  sort : Bool = false,
+  include_empty : Bool = true,
+) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+  Crystal::Meta::MethodQuery.apply(
+    {"Top-level" => __meta_build_methods},
+    name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
+  )
 end
 
 module Crystal::Meta::Kernel

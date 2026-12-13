@@ -22,6 +22,12 @@ The regression tests for the six fixes are:
 class, module, struct, generic, and top-level queries, plus direct grouped
 printing through `format` and `ap!`, including raw output. Empty groups are
 checked in `empty_collections_spec.cr` and `method_ordering_spec.cr`.
+`method_filters_spec.cr` checks the shared name, owner, visibility and empty-group
+options through every entry point. It covers literal substrings, regex options,
+combined conditions, generic and top-level groups, module exclusion, retained
+overloads, stable ordering, independent query results, and filtered source/raw
+printing through `format` and `ap!`. Private-type filters are covered in
+`private_types_spec.cr`.
 `all_methods_spec.cr` covers owner grouping for class objects and instances,
 including namespaced generic types, overrides, mixins, and module exclusion.
 Comparable regressions cover the historical Number, String, Array, Tuple, and

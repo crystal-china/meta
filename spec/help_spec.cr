@@ -15,6 +15,9 @@ describe "Meta help" do
     output.scan(/def methods\(/).size.should eq(3)
     output.should contain("include_module : Bool = true")
     output.scan(/sort : Bool = false/).size.should eq(5)
+    ["name :", "owner :", "visibility :", "include_empty : Bool = true"].each do |option|
+      output.should contain(option)
+    end
   end
 
   it "excludes standard-library methods, unrelated extensions, and private helpers" do

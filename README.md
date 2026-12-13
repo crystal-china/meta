@@ -315,6 +315,40 @@ same-name overloads keep their original relative order. Every query sorts
 inside its owner groups; `all_methods` preserves the groups' inheritance order.
 `meta_help` uses the same name-ordering option.
 
+All method queries accept the same filters:
+
+```crystal
+ap! Foo.methods(name: "hello")
+ap! Foo.class_methods(name: /^build/, visibility: :public)
+ap! Foo.all_methods(name: /^to_/, owner: /Enumerable/, sort: true)
+ap! Foo.all_methods(name: /hello|goodbye/, include_empty: false)
+```
+
+| Option | Meaning |
+| --- | --- |
+| `name: "text"` | Method name contains this literal substring, case-sensitive. |
+| `name: /pattern/` | Method name matches the regex, preserving its options such as `/i`. |
+| `owner: "TypeName"` | Exact declaring class or module group name, including generic arguments. |
+| `owner: /pattern/` | Class or module group name matches the regex. |
+| `visibility: :public` | Only methods with this visibility: `:public`, `:protected`, or `:private`. |
+| `include_empty: false` | Hide groups with no matching methods. Defaults to `true`. |
+
+Omitting a filter or passing `nil` leaves that dimension unrestricted. Different
+filters combine with AND. Name matching does not search argument names, type
+expressions, defaults, or the rest of the signature. Use regex alternatives,
+such as `/hello|goodbye/`, to match either name. Filter values can be runtime
+variables.
+
+Filtering preserves owner order and retains all matching overloads. `sort: true`
+sorts the remaining methods within each group. The same options work on instance
+receivers and top-level `methods`; use `owner: "Top-level"` for the latter.
+`include_module: false` still excludes mixins before filtering `all_methods`.
+
+Empty groups remain visible by default, even when no method names match. Set
+`include_empty: false` to omit them; if no groups remain, the result is `{}`.
+An owner filter that matches no groups also returns `{}`, regardless of
+`include_empty`.
+
 For readable output, use `ap!` from the `awesome_print` dependency loaded by meta.
 After `shards install`:
 
