@@ -22,6 +22,9 @@ The regression tests for the six fixes are:
 including namespaced generic types, overrides, mixins, and module exclusion.
 `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
+`awesome_print_spec.cr` checks type wrapper colors against native classes,
+reflected types in nested collections, raw field expansion, and consistency
+between `AwesomePrint.format` and `ap!`.
 `abstract_methods_spec.cr` checks abstract declarations, visibility, concrete
 overrides, and abstract methods from modules and superclass owner groups.
 `source_locations_spec.cr` checks that reported file and line locations point

@@ -8,6 +8,7 @@ authors:
 dependencies:
   awesome_print:
     github: crystal-china/awesome_print
+    version: ">= 0.3.0"
 
 crystal: '>= 1.16.3'
 

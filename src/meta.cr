@@ -175,6 +175,8 @@ module Crystal::Meta
   end
 end
 
+require "./meta/awesome_print"
+
 # A file-private macro keeps @type in the calling method's scope.
 private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil)
   {% owner = type == :instance ? @type : type ? type.resolve : @top_level %}
