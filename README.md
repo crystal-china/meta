@@ -50,8 +50,8 @@ tools such as `lucky dev`. Crystal 1.22.3's `spec` command does not accept
 `--prelude`; omit that option from `CRYSTAL_OPTS` when running specs and explicitly
 require meta in tests that need it. The entry point must be available
 on `CRYSTAL_PATH`, either through an installed shard or your local source path.
-For a local copy, keep both `meta.cr` and `meta/prelude.cr` under the same search
-path root, preserving their relative layout.
+For a local copy, expose the complete `src` directory on the search path,
+keeping `meta.cr` and the `meta/` directory together.
 
 ```bash
 crystal run app.cr                     # meta enabled
@@ -248,17 +248,19 @@ ap! Bar.new.all_methods
 
 ![output.png](output.png)
 
-## Direct File Usage
+## Local Source Usage
 
-You can also paste `src/meta.cr` into a file at compile time:
+To use a local checkout without adding meta to `shard.yml`, require its entry
+file using a relative path. For example, with a sibling meta checkout:
 
 ```crystal
-{{ read_file("/path/to/meta.cr").id }}
+require "../meta/src/meta"
 ```
 
-This lets you include meta without installing it as a shard. Its `awesome_print`
-dependency must still be available on `CRYSTAL_PATH`. The entry file includes its
-printing adapters, so no neighboring meta source files are needed for this usage.
+The path is relative to the file containing the require. Keep the checkout's
+complete `src` directory: the entry file loads its internal components using
+relative requires. Its `awesome_print` dependency must be available on
+`CRYSTAL_PATH` or installed in the meta checkout's `lib` directory.
 
 ## Notes
 

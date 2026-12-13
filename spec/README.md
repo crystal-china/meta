@@ -46,8 +46,8 @@ signatures, and exclusion of unrelated methods. It captures awesome_print output
 and ignores ANSI colors without snapshotting formatting or source locations.
 `loading_spec.cr` launches isolated compiler processes to check disabled and
 enabled preloading, release skipping, and rejection of explicit release requires.
-Direct source inclusion is checked in development without an installed meta copy
-or neighboring source files, and is still rejected in release mode.
+Relative entry file requires are checked with a local checkout outside the
+compiler's search path, and are still rejected in release mode.
 It also runs a real macro `run` program to verify that development preloading
 does not break the compiler's release-mode macro helpers. Dependency fixtures
 cover normal shard installation and a shared search path containing only a meta
