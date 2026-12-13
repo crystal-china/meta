@@ -168,6 +168,23 @@ compiler's source metadata. Line numbers start at 1. Either field can be `nil`
 when its location is unknown; generated methods may refer to a macro expansion.
 These fields are separate from the printed signature.
 
+Use `method.with_source` to explicitly display the signature with its source
+location:
+
+```crystal
+method = Foo.methods.find { |entry| entry.name == "hello" }.not_nil!
+ap! method.with_source
+# def hello(name : String) : Nil # /path/to/example.cr:42
+
+ap! Foo.all_methods.transform_values { |methods| methods.map(&.with_source) }
+```
+
+`with_source` returns a `Crystal::Meta::MethodWithSource` display value; its
+`method` getter exposes the original metadata. Its `to_s` and `inspect` remain
+plain text. Missing line numbers leave just the filename; missing or empty
+filenames leave just the signature. Colors follow the current awesome_print
+configuration, and `raw: true` expands the original method's fields.
+
 `Method#owner : String?` identifies the declaring class or module by name and
 matches the corresponding `all_methods` group. It preserves generic arguments,
 such as `"TypedExample(Int32)"`; a generic template retains its parameter names.

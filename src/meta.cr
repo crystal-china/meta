@@ -27,6 +27,7 @@
 {% end %}
 
 require "./meta/value_objects"
+require "./meta/method_with_source"
 require "./meta/signature_parts"
 require "./meta/awesome_print"
 require "./meta/reflection"

@@ -1,7 +1,7 @@
 module Crystal::Meta
   # :nodoc:
   class SignatureFormatter < AwesomePrint::Formatters::BaseFormatter
-    def format(value : Method | Arg) : String
+    def format(value : Method | Arg | MethodWithSource) : String
       return value.to_s unless inspector.colorize?
 
       String.build do |io|
@@ -25,6 +25,8 @@ module Crystal::Meta
         colorize(text, :class)
       when :punctuation
         colorize(text, :hash)
+      when :source_location
+        colorize(text, :gray)
       else
         text
       end
@@ -44,6 +46,14 @@ struct Crystal::Meta::Type(T)
 end
 
 class AwesomePrint::Formatter
+  def format(value : Crystal::Meta::MethodWithSource) : String
+    if inspector.raw
+      format(value.method)
+    else
+      Crystal::Meta::SignatureFormatter.new(inspector).format(value)
+    end
+  end
+
   def format(value : Crystal::Meta::Method) : String
     if inspector.raw
       AwesomePrint::Formatters::StructFormatter.new(value, inspector).format

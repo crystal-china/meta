@@ -81,6 +81,10 @@ module Crystal::Meta
     def inspect(io : IO)
       to_s(io)
     end
+
+    def with_source : MethodWithSource
+      MethodWithSource.new(self)
+    end
   end
 
   struct Arg

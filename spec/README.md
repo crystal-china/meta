@@ -44,6 +44,8 @@ checked after rendering so repeated calls remain independent.
 overrides, and abstract methods from modules and superclass owner groups.
 `source_locations_spec.cr` checks that reported file and line locations point
 to the fixture declarations, without hardcoding absolute paths or line numbers.
+`source_display_spec.cr` checks opt-in source display, missing locations, overrides,
+mixins, pure text and colors, raw unwrapping, and grouped `format`/`ap!` output.
 `method_owners_spec.cr` checks owner names for class and instance queries, class
 methods, modules, overrides, generic ancestors and mixins, templates, and
 ownerless top-level declarations. Private-type owner names are checked in

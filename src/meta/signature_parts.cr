@@ -2,6 +2,22 @@ module Crystal::Meta
   # :nodoc:
   # Streams signature parts for plain text and formatter-specific rendering.
   module SignatureParts
+    def self.each(value : MethodWithSource, &)
+      method = value.method
+      each(method) { |kind, text| yield kind, text }
+
+      if filename = method.filename
+        unless filename.empty?
+          location = filename
+          if line = method.line_number
+            location = "#{filename}:#{line}"
+          end
+          yield :whitespace, " "
+          yield :source_location, "# #{location}"
+        end
+      end
+    end
+
     def self.each(method : Method, &)
       unless method.visibility == :public
         yield :keyword, method.visibility.to_s
