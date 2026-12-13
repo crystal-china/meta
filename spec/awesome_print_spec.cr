@@ -1,6 +1,8 @@
 require "spec"
 require "../src/meta"
 
+private alias MetaSpecRecursivePrintValue = Crystal::Meta::AbstractMethod | Crystal::Meta::Arg | Crystal::Meta::AbstractType | Array(MetaSpecRecursivePrintValue)
+
 describe "Meta awesome_print integration" do
   it "formats type wrappers with the same text and colors as native classes" do
     types = {Crystal::Meta::Type.new(String), Crystal::Meta::Type.new(Hash(String, Array(Int32)))}
@@ -234,6 +236,79 @@ describe "Meta awesome_print integration" do
           end
         end
       end
+    end
+  end
+
+  it "shares collection limits and indentation when printing reflected owner groups" do
+    owner = "MetaSpecAwesomePrint::Signatures"
+    methods = MetaSpecAwesomePrint::Signatures.new.all_methods[owner].sort_by(&.name)
+    groups = {owner => methods}
+
+    [false, true].each do |multiline|
+      formatted = AwesomePrint.format(groups, multiline: multiline, index: false, limit: 3, indent_size: 2, colors_enabled: false)
+
+      formatted.should contain(methods.first.to_s)
+      formatted.should contain(methods.last.to_s)
+      methods[1...-1].each { |method| formatted.should_not contain(method.to_s) }
+      formatted.should contain("..")
+      if multiline
+        line = formatted.lines.find { |entry| entry.includes?(methods.first.to_s) }.not_nil!
+        (line.size - line.lstrip.size).should eq(4)
+      end
+
+      output = meta_spec_capture_print do
+        ap! groups, multiline: multiline, index: false, limit: 3, indent_size: 2, colors_enabled: false
+      end
+      output.split('\n', 2)[1].should eq(formatted + "\n")
+    end
+  end
+
+  it "preserves the current inspector's limits and indentation in raw field expansion" do
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "call" }.not_nil!
+    arg = method.args.find { |entry| entry.name == "state" }.not_nil!
+    values = {"metadata" => [arg]}
+    inspector = AwesomePrint::Inspector.new(raw: true, index: false, limit: 3, indent_size: 2, colors_enabled: false)
+    output = AwesomePrint.format(values, inspector)
+
+    output.should match(/@name\s*=\s*"state"/)
+    output.should match(/@default_value\s*=\s*":ready"/)
+    output.should_not match(/@internal_name\s*=/)
+    output.should_not match(/@restriction\s*=/)
+    output.should contain("..")
+    closing = output.lines.find { |line| line.strip == "}" }.not_nil!
+    (closing.size - closing.lstrip.size).should eq(4)
+    inspector.current_indentation.should eq(0)
+
+    printed = meta_spec_capture_print do
+      ap! values, raw: true, index: false, limit: 3, indent_size: 2, colors_enabled: false
+    end
+    printed.split('\n', 2)[1].should eq(output + "\n")
+  end
+
+  it "preserves recursion detection around real metadata in both normal and raw output" do
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "call" }.not_nil!
+    arg = method.args.first
+    type = MetaSpecAwesomePrint::Parent.subclasses.first
+    values = [method, arg, type] of MetaSpecRecursivePrintValue
+    values << values
+
+    [false, true].each do |raw|
+      inspector = AwesomePrint::Inspector.new(raw: raw, index: false, indent_size: 2, colors_enabled: false)
+      output = AwesomePrint.format(values, inspector)
+
+      output.should contain("[...]")
+      if raw
+        ["@args", "@internal_name", "@type"].each { |field| output.should contain(field) }
+      else
+        [method.to_s, arg.to_s, type.to_s].each { |signature| output.should contain(signature) }
+      end
+      inspector.current_indentation.should eq(0)
+      AwesomePrint.format(values, inspector).should eq(output)
+
+      printed = meta_spec_capture_print do
+        ap! values, raw: raw, index: false, indent_size: 2, colors_enabled: false
+      end
+      printed.split('\n', 2)[1].should eq(output + "\n")
     end
   end
 end

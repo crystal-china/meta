@@ -33,6 +33,9 @@ mode expands metadata fields.
 `all_methods` owner groups, mixed arrays, and nested hashes exercise abstract
 metadata collections and consistency between `AwesomePrint.format` and `ap!`
 without snapshotting layouts or source paths.
+Real metadata also exercises collection limits, nested indentation, raw field
+limits, and recursive containers through both output paths. Inspector state is
+checked after rendering so repeated calls remain independent.
 `abstract_methods_spec.cr` checks abstract declarations, visibility, concrete
 overrides, and abstract methods from modules and superclass owner groups.
 `source_locations_spec.cr` checks that reported file and line locations point
