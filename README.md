@@ -123,6 +123,9 @@ Foo.methods
 Each method exposes `double_splat` and `block_arg` as optional `Crystal::Meta::Arg`
 values, `accepts_block?` as a boolean, `visibility` as a symbol, and `free_vars`
 as an array of names from `forall`. Signatures include these details when printed.
+`Method#abstract?` distinguishes abstract declarations from concrete methods;
+abstract signatures retain the `abstract def` prefix, including private and
+protected visibility. Manually constructed methods default to `abstract: false`.
 When a method accepts a block without a named block argument, `accepts_block?`
 is `true` and `block_arg` is `nil`; its printed signature shows `&`.
 

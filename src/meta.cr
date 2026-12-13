@@ -80,6 +80,7 @@ module Crystal::Meta
     getter free_vars : Array(String)
     getter filename : String?
     getter line_number : Int32?
+    getter? abstract : Bool
 
     def initialize(
       @name : String,
@@ -93,6 +94,7 @@ module Crystal::Meta
       @free_vars : Array(String) = [] of String,
       @filename : String? = nil,
       @line_number : Int32? = nil,
+      @abstract : Bool = false,
     )
     end
 
@@ -100,6 +102,7 @@ module Crystal::Meta
       splat_index = @splat_index
 
       io << @visibility << ' ' unless @visibility == :public
+      io << "abstract " if @abstract
       io << "def "
       io << @name
       io << '('
@@ -212,6 +215,7 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
         ] of String,
         filename: {{method.filename}},
         line_number: {{method.line_number}},
+        abstract: {{method.abstract?}},
       ),
     {% end %}
   ] of Crystal::Meta::AbstractMethod

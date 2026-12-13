@@ -45,7 +45,28 @@ describe "Meta value objects" do
     method.free_vars.should be_empty
     method.filename.should be_nil
     method.line_number.should be_nil
+    method.abstract?.should be_false
     method.to_s.should eq("def call(first : String, *rest : Int32 = 1) : Bool")
+    method.inspect.should eq(method.to_s)
+  end
+
+  it "keeps the existing positional constructor compatible and defaults to concrete" do
+    method = Crystal::Meta::Method.new(
+      "legacy", [] of Crystal::Meta::Arg, nil, nil,
+      nil, nil, false, :public, [] of String, "fixture.cr", 42
+    )
+
+    method.filename.should eq("fixture.cr")
+    method.line_number.should eq(42)
+    method.abstract?.should be_false
+    method.to_s.should eq("def legacy()")
+  end
+
+  it "can explicitly construct and inspect an abstract method" do
+    method = Crystal::Meta::Method.new("call", [] of Crystal::Meta::Arg, nil, nil, abstract: true)
+
+    method.abstract?.should be_true
+    method.to_s.should eq("abstract def call()")
     method.inspect.should eq(method.to_s)
   end
 

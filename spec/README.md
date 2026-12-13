@@ -22,6 +22,8 @@ The regression tests for the six fixes are:
 including namespaced generic types, overrides, mixins, and module exclusion.
 `instance_vars_spec.cr` covers inherited fields, structs, and empty
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
+`abstract_methods_spec.cr` checks abstract declarations, visibility, concrete
+overrides, and abstract methods from modules and superclass owner groups.
 `source_locations_spec.cr` checks that reported file and line locations point
 to the fixture declarations, without hardcoding absolute paths or line numbers.
 `private_types_spec.cr` queries file-private types declared in a separate fixture,

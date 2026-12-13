@@ -52,6 +52,7 @@ describe "Method signatures" do
       method.block_arg.not_nil!.restriction.should eq("(T -> U)")
       method.accepts_block?.should be_true
       method.visibility.should eq(:public)
+      method.abstract?.should be_false
       method.free_vars.should eq(["T", "U"])
     end
   end
