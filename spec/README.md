@@ -29,7 +29,9 @@ ancestor arguments. Class method groups add `.class` while metadata and owner
 filters retain the declaring type name; merged instance and class groups remain
 distinct. Method annotations continue to retain declared parameters.
 `method_filters_spec.cr` checks the shared name, owner, visibility and empty-group
-options through every entry point. It covers literal substrings, regex options,
+options through every entry point. It checks positional and named `name` values,
+parenthesis-free regex calls, and keyword-only options with `include_module` last.
+It covers literal substrings, regex options,
 combined conditions, generic and top-level groups, module exclusion, retained
 overloads, stable ordering, independent query results, and filtered source/raw
 printing through `format` and `ap!`. Private-type filters are covered in

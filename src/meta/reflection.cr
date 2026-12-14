@@ -121,8 +121,8 @@ class Class
   end
 
   def methods(
-    *,
     name : String | Regex | Nil = nil,
+    *,
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
@@ -135,8 +135,8 @@ class Class
   end
 
   def class_methods(
-    *,
     name : String | Regex | Nil = nil,
+    *,
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
@@ -151,8 +151,8 @@ end
 
 class Object
   def methods(
-    *,
     name : String | Regex | Nil = nil,
+    *,
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
@@ -165,12 +165,13 @@ class Object
   end
 
   def all_methods(
-    include_module : Bool = true, *,
     name : String | Regex | Nil = nil,
+    *,
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
+    include_module : Bool = true,
   ) : Hash(String, Array(Meta::AbstractMethod))
     a = methods
 
@@ -217,8 +218,8 @@ class Object
 end
 
 def methods(
-  *,
   name : String | Regex | Nil = nil,
+  *,
   owner : String | Regex | Class | Nil = nil,
   visibility : Symbol? = nil,
   sort : Bool = false,

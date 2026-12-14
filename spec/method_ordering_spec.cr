@@ -120,8 +120,8 @@ describe "Method name ordering" do
   it "sorts within all_methods groups while preserving owner order and module filtering" do
     [false, true].each do |include_module|
       [
-        {MetaSpecMethodOrdering::Receiver.all_methods(include_module), MetaSpecMethodOrdering::Receiver.all_methods(include_module, sort: true)},
-        {MetaSpecMethodOrdering::Receiver.new.all_methods(include_module), MetaSpecMethodOrdering::Receiver.new.all_methods(include_module, sort: true)},
+        {MetaSpecMethodOrdering::Receiver.all_methods(include_module: include_module), MetaSpecMethodOrdering::Receiver.all_methods(include_module: include_module, sort: true)},
+        {MetaSpecMethodOrdering::Receiver.new.all_methods(include_module: include_module), MetaSpecMethodOrdering::Receiver.new.all_methods(include_module: include_module, sort: true)},
       ].each do |original, sorted|
         sorted.keys.should eq(original.keys)
         sorted.has_key?("MetaSpecMethodOrdering::Mixin(String)").should eq(include_module)

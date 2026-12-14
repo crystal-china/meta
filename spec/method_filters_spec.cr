@@ -18,6 +18,46 @@ describe "Method query filters" do
     end
   end
 
+  it "accepts positional and named filters through every method entry point" do
+    ["filter_pick", /^filter_pick$/, nil].each do |name|
+      [
+        {MetaSpecFiltering::Child.methods(name), MetaSpecFiltering::Child.methods(name: name)},
+        {MetaSpecFiltering::Child.new.methods(name), MetaSpecFiltering::Child.new.methods(name: name)},
+        {MetaSpecFiltering::Child.class_methods(name), MetaSpecFiltering::Child.class_methods(name: name)},
+        {MetaSpecFiltering::Child.all_methods(name), MetaSpecFiltering::Child.all_methods(name: name)},
+        {MetaSpecFiltering::Child.new.all_methods(name), MetaSpecFiltering::Child.new.all_methods(name: name)},
+        {methods(name), methods(name: name)},
+      ].each do |positional, named|
+        positional.should eq(named)
+      end
+    end
+  end
+
+  it "accepts a bare regex with keyword module filtering" do
+    with_modules = MetaSpecFiltering::Child.all_methods /^filter_/, owner: /^MetaSpecFiltering::/, include_empty: false, include_module: true
+    without_modules = MetaSpecFiltering::Child.new.all_methods /^filter_/, owner: /^MetaSpecFiltering::/, include_empty: false, include_module: false
+
+    with_modules.keys.should contain("MetaSpecFiltering::Mixin")
+    without_modules.keys.should_not contain("MetaSpecFiltering::Mixin")
+    without_modules.keys.should eq(with_modules.keys.reject { |owner| owner == "MetaSpecFiltering::Mixin" })
+    with_modules.values.flatten.each { |method| method.name.should start_with("filter_") }
+  end
+
+  it "keeps other options keyword-only and places include_module last" do
+    [
+      Class.methods("methods").values.first.first,
+      Class.methods("class_methods").values.first.first,
+      Object.methods("methods").values.first.first,
+      Object.methods("all_methods").values.first.first,
+      methods(/^methods$/).values.first.first,
+    ].each do |method|
+      method.args.first.name.should eq("name")
+      method.splat_index.should eq(1)
+      method.args[1].name.should eq("")
+    end
+    Object.methods("all_methods").values.first.first.args.last.name.should eq("include_module")
+  end
+
   it "treats string name filters as literal substrings" do
     MetaSpecFiltering::Child.methods(name: "pick").values.first.map(&.name).should eq(["filter_pick", "filter_pick"])
     MetaSpecFiltering::Child.methods(name: "?").values.first.map(&.name).should eq(["filter_ready?"])
@@ -90,7 +130,7 @@ describe "Method query filters" do
     owner = "MetaSpecFiltering::Mixin"
 
     MetaSpecFiltering::Child.all_methods(owner: owner).keys.should eq([owner])
-    MetaSpecFiltering::Child.all_methods(false, owner: owner).should be_empty
+    MetaSpecFiltering::Child.all_methods(include_module: false, owner: owner).should be_empty
     MetaSpecFiltering::Child.new.all_methods(include_module: false, owner: owner).should be_empty
   end
 

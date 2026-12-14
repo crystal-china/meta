@@ -90,7 +90,8 @@ return `Array(String)`; empty lists are `[]`.
 
 ### Filtering and sorting
 
-`methods`, `class_methods`, and `all_methods` share these keyword arguments:
+`methods`, `class_methods`, and `all_methods` share these parameters. `name` can
+be positional or named; all other parameters must be named:
 
 | Parameter | Default | Usage |
 | --- | --- | --- |
@@ -106,17 +107,18 @@ specialization. For `class_methods`, owner filters still use the declaring type
 (e.g. `owner: Foo` or `owner: "Foo"`), without the display suffix `.class`.
 
 ```crystal
-ap! Foo.methods(name: "hello", sort: true)
+ap! Foo.methods("hello", sort: true)
 ap! Foo.class_methods(visibility: :public)
-ap! Foo.all_methods(owner: Foo, name: /hello|goodbye/, include_empty: false)
+ap! Foo.all_methods(/hello|goodbye/, owner: Foo, include_empty: false)
 ap! Foo.all_methods(owner: /Enumerable/)
 ap! methods(name: /^build/)
 ```
 
-`all_methods` also accepts `include_module` (default `true`) as its first argument:
+`all_methods` also accepts the keyword parameter `include_module` (default `true`):
 
 ```crystal
-ap! Foo.all_methods(false, sort: true) # Exclude module groups.
+ap! Foo.all_methods(/hello/, sort: true, include_module: false) # Exclude modules.
+Foo.all_methods /hello/, include_module: true # Parentheses are optional.
 ```
 
 Empty groups stay visible by default, such as `{"Foo" => []}`. An unmatched owner

@@ -347,7 +347,7 @@ ap! Foo.new.methods(sort: true)
 ap! Foo.class_methods(sort: true)
 ap! methods(sort: true)
 ap! Foo.all_methods(sort: true)
-ap! Foo.all_methods(false, sort: true) # Exclude modules, then sort each group.
+ap! Foo.all_methods(sort: true, include_module: false) # Exclude modules, then sort each group.
 ap! Foo.all_methods(sort: true).transform_values { |methods| methods.map(&.with_source) }
 ```
 
@@ -357,6 +357,17 @@ inside its owner groups; `all_methods` preserves the groups' inheritance order.
 `meta_help` uses the same name-ordering option.
 
 ### Filtering
+
+All method queries accept `name` as the optional first positional argument or as
+a named argument. Every other parameter is keyword-only; `all_methods` places
+`include_module : Bool = true` last.
+
+```crystal
+Foo.methods "hello"
+Foo.class_methods /^build/, visibility: :public
+Foo.all_methods /hello|goodbye/, include_module: true
+Foo.all_methods(name: /hello|goodbye/, include_module: false)
+```
 
 All method queries accept the same filters:
 

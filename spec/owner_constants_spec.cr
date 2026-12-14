@@ -29,7 +29,7 @@ describe "Owner constant filters" do
     groups.keys.should eq(["MetaSpecOwnerConstants::Mixin"])
     groups.values.first.map(&.name).should eq(["mixed"])
     MetaSpecOwnerConstants::Child.all_methods(owner: owner).should eq(MetaSpecOwnerConstants::Child.all_methods(owner: "MetaSpecOwnerConstants::Mixin"))
-    MetaSpecOwnerConstants::Child.all_methods(false, owner: owner).should be_empty
+    MetaSpecOwnerConstants::Child.all_methods(include_module: false, owner: owner).should be_empty
     MetaSpecOwnerConstants::Child.methods(owner: MetaSpecOwnerConstants::ChildAlias).keys.should eq(["MetaSpecOwnerConstants::Child"])
   end
 
