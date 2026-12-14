@@ -23,6 +23,9 @@ Run `shards install`, then:
 require "meta"
 ```
 
+The loaded shard version is available as `Crystal::Meta::VERSION`, read from
+`shard.yml` at compile time.
+
 An explicit require enables meta's extensions to `Object` and `Class`, and loads
 the `awesome_print` dependency so `ap!` is available.
 Meta is for development only: loading it with `--release` raises a compile-time
@@ -414,8 +417,9 @@ require "../meta/src/meta"
 ```
 
 The path is relative to the file containing the require. Keep the checkout's
-complete `src` directory: the entry file loads its internal components using
-relative requires. Its `awesome_print` dependency must be available on
+complete `src` directory and `shard.yml`: the entry file loads its internal
+components using relative requires, and the version comes from the manifest.
+Its `awesome_print` dependency must be available on
 `CRYSTAL_PATH` or installed in the meta checkout's `lib` directory.
 
 ## Notes

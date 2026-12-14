@@ -180,6 +180,9 @@ private def meta_spec_enabled_source
   {% unless Object.has_method?(:methods) && String.class.has_method?(:constants) && Crystal.has_constant?("Meta") %}
     {% raise "meta was not loaded" %}
   {% end %}
+  {% unless Crystal::Meta.has_constant?("VERSION") %}
+    {% raise "meta version was not loaded" %}
+  {% end %}
   class MetaLoadingExample
     def example
     end
@@ -199,6 +202,7 @@ private def meta_spec_compile_loading(source : String, *, enabled : String? = ni
     shard = shared_link ? File.join(directory, "checkout") : File.join(directory, "lib", "meta")
     FileUtils.mkdir_p(shard)
     FileUtils.cp_r(File.expand_path("../src", __DIR__), File.join(shard, "src"))
+    FileUtils.cp(File.expand_path("../shard.yml", __DIR__), File.join(shard, "shard.yml"))
     if shared_link
       Dir.mkdir(search_path)
       File.symlink(shard, File.join(search_path, "meta"))
