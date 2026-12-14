@@ -90,6 +90,22 @@ struct Meta::Type(T)
 end
 
 class AwesomePrint::Formatter
+  def format(value : Meta::PrintableMethodArray) : String
+    if value.empty?
+      AwesomePrint::Formatters::ArrayFormatter.new(value, inspector).format
+    else
+      AwesomePrint::Formatters::HashFormatter.new(Meta::MethodDisplay.groups(value), inspector).format
+    end
+  end
+
+  def write(value : Meta::PrintableMethodArray, io : IO) : Nil
+    io << format(value)
+  end
+
+  def format(value : Meta::MethodDisplay::Group) : String
+    AwesomePrint::Formatters::ArrayFormatter.new(value.entries, inspector).format
+  end
+
   def format(value : Meta::MethodWithSource) : String
     if inspector.raw
       format(value.method)

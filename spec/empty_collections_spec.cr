@@ -23,29 +23,19 @@ describe "Empty metadata collections" do
     ancestors.should be_empty
   end
 
-  it "retains a typed empty owner group for a module without definitions" do
-    [
-      {MetaSpecEmptyMetadata.methods, "MetaSpecEmptyMetadata"},
-      {MetaSpecEmptyMetadata.class_methods, "MetaSpecEmptyMetadata.class"},
-      {MetaSpecEmptyMetadata.all_methods, "MetaSpecEmptyMetadata"},
-    ].each do |groups, owner|
-      groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
-      groups.keys.should eq([owner])
-      groups[owner].should be_empty
+  it "returns ordinary typed empty arrays when there are no methods" do
+    [MetaSpecEmptyMetadata.methods, MetaSpecEmptyMetadata.class_methods, MetaSpecEmptyMetadata.all_methods,
+     MetaSpecEmptyGeneric.methods, MetaSpecEmptyGeneric.class_methods, MetaSpecEmptyGeneric.all_methods].each do |entries|
+      entries.should be_a(Array(Meta::AbstractMethod))
+      entries.should be_empty
+      entries.pretty_inspect.should eq("[]")
+      AwesomePrint.format(entries, colors_enabled: false).should eq("[]")
     end
   end
 
-  it "retains the bare name of an empty generic declaration" do
-    [
-      {MetaSpecEmptyGeneric.methods, "MetaSpecEmptyGeneric"},
-      {MetaSpecEmptyGeneric.class_methods, "MetaSpecEmptyGeneric.class"},
-      {MetaSpecEmptyGeneric.all_methods, "MetaSpecEmptyGeneric"},
-    ].each do |groups, owner|
-      groups.keys.should eq([owner])
-      groups[owner].should be_empty
-    end
-    MetaSpecEmptyGeneric.methods(owner: "MetaSpecEmptyGeneric").keys.should eq(["MetaSpecEmptyGeneric"])
-    MetaSpecEmptyGeneric.methods(owner: "MetaSpecEmptyGeneric", include_empty: false).should be_empty
+  it "returns an empty array when no methods match an owner or name" do
+    MetaSpecEmptyGeneric.methods(owner: "MetaSpecEmptyGeneric").should be_empty
+    MetaSpecEmptyMetadata.methods("no_such_method").should be_empty
   end
 end
 

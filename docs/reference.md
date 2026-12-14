@@ -130,8 +130,8 @@ class Foo
   end
 end
 
-Foo.methods
-# => {"Foo" => [def hello(name : String) : Nil]}
+ap! Foo.methods
+# {"Foo" => [def hello(name : String) : Nil]}
 ```
 
 ### Method and argument metadata
@@ -169,12 +169,12 @@ class TypedExample(T)
 end
 
 TypedExample(Int32).new.echo(1) # => 1
-declared = TypedExample(Int32).methods["TypedExample(Int32)"].find { |method| method.name == "echo" }.not_nil!
+declared = TypedExample(Int32).methods("echo").first
 declared.args.first.restriction # => "T"
 declared.return_type            # => "T"
 
 TypedExample(Int32).new.inferred(1) # => 1
-inferred = TypedExample(Int32).methods["TypedExample(Int32)"].find { |method| method.name == "inferred" }.not_nil!
+inferred = TypedExample(Int32).methods("inferred").first
 inferred.args.first.restriction # => nil
 inferred.return_type            # => nil
 ```
@@ -190,11 +190,11 @@ Use `method.with_source` to explicitly display the signature with its source
 location:
 
 ```crystal
-method = Foo.methods["Foo"].find { |entry| entry.name == "hello" }.not_nil!
+method = Foo.methods.first
 ap! method.with_source
 # def hello(name : String) : Nil # /path/to/example.cr:42
 
-ap! Foo.all_methods.transform_values { |methods| methods.map(&.with_source) }
+ap! Foo.all_methods.map &.with_source
 ```
 
 `with_source` returns a `Meta::MethodWithSource` display value; its
@@ -206,7 +206,7 @@ configuration, and `raw: true` expands the original method's fields.
 ### Declaring types and class methods
 
 `Method#owner : String?` identifies the declaring class or module by name and
-matches its class or module group in instance method queries. It preserves generic
+provides the class or module label used when printing. It preserves generic
 arguments on concrete types, such as `"TypedExample(Int32)"`. An uninstantiated
 generic declaration uses its bare name, such as `"TypedExample"`, for both the
 group and owner. Declared method annotations still retain parameter names such
@@ -296,46 +296,49 @@ wrapped = Meta::Type.new(String)
 wrapped.type == String # => true
 ```
 
-### Owner groups
+### Arrays and grouped output
 
-`methods`, `class_methods`, and `all_methods` all return
-`Hash(String, Array(Meta::AbstractMethod))`, grouped by the declaring
-class or module. `methods` includes only the receiver's own instance methods;
-`class_methods` includes only its own class methods, under `"Foo.class"` for a
-receiver `Foo`. Both return a single group. `all_methods` also includes ancestor
-groups, using their instance type names without `.class`.
+`methods`, `class_methods`, and `all_methods` return ordinary
+`Array(Meta::AbstractMethod)` values. `methods` includes only the receiver's own
+instance methods; `class_methods` includes only its own class methods.
+`all_methods` also includes ancestor declarations, retaining overloads and
+same-name definitions from different owners.
+
+```crystal
+method = Foo.methods.first
+method.name
+method.owner
+ap! Foo.all_methods.map &.with_source
+```
+
+The printers build a display hash from the metadata without changing the return
+value. Both awesome_print and the standard library's pretty printer show each
+owner's methods together. Class methods use `"Foo.class"`; top-level methods use
+`"Top-level"` while their records retain `owner: nil`. Source-decorated arrays
+preserve these labels. `Array#inspect` and `to_s` keep their ordinary array form;
+`pretty_print` provides the grouped view used by `pp!`.
 
 Uninstantiated generic declarations use their bare names; concrete arguments
 remain visible:
 
 ```crystal
-TypedExample.methods.keys        # => ["TypedExample"]
-TypedExample(Int32).methods.keys # => ["TypedExample(Int32)"]
+TypedExample.methods.first.owner       # => "TypedExample"
+TypedExample(Int32).methods.first.owner # => "TypedExample(Int32)"
 ```
 
-Empty results retain their owner group, such as `{"Foo" => []}`. Top-level
-`methods` uses the display label `"Top-level"`; those method records still have
-`owner: nil`.
-
-All queries can be printed directly with `ap!`:
+Empty results are `[]`. Arrays cannot retain owners with no methods, so empty
+owner groups are omitted from printed output and there is no `include_empty`
+option. Sorting and filtering continue to use the original declaring type names.
 
 ```crystal
 ap! Foo.methods
-ap! Foo.class_methods
+pp! Foo.class_methods
 ap! Foo.all_methods
 ap! methods
 ```
 
-For example:
-
-```crystal
-Foo.new.all_methods
-# => Hash(String, Array(Meta::AbstractMethod))
-```
-
-`Foo.all_methods` queries instance methods, like `Foo.new.all_methods`, and uses
-`Foo` as the first owner name in both cases. Use `Foo.class_methods` to query
-methods declared on the class object itself.
+`Foo.all_methods` queries instance methods, like `Foo.new.all_methods`. Use
+`Foo.class_methods` to query methods declared on the class object itself.
 
 ### Sorting
 
@@ -348,7 +351,7 @@ ap! Foo.class_methods(sort: true)
 ap! methods(sort: true)
 ap! Foo.all_methods(sort: true)
 ap! Foo.all_methods(sort: true, include_module: false) # Exclude modules, then sort each group.
-ap! Foo.all_methods(sort: true).transform_values { |methods| methods.map(&.with_source) }
+ap! Foo.all_methods(sort: true).map &.with_source
 ```
 
 Queries retain compiler order by default (`sort: false`). Sorting is stable:
@@ -376,7 +379,7 @@ ap! Foo.methods(name: "hello")
 ap! Foo.class_methods(name: /^build/, visibility: :public)
 ap! Foo.methods(owner: Foo, name: "hello")
 ap! Foo.all_methods(name: /^to_/, owner: /Enumerable/, sort: true)
-ap! Foo.all_methods(name: /hello|goodbye/, include_empty: false)
+ap! Foo.all_methods(name: /hello|goodbye/)
 ```
 
 | Option | Meaning |
@@ -387,13 +390,12 @@ ap! Foo.all_methods(name: /hello|goodbye/, include_empty: false)
 | `owner: "TypeName"` | Exact declaring class or module name, including concrete generic arguments. |
 | `owner: /pattern/` | Declaring class or module name matches the regex. |
 | `visibility: :public` | Only methods with this visibility: `:public`, `:protected`, or `:private`. |
-| `include_empty: false` | Hide groups with no matching methods. Defaults to `true`. |
 
 Omitting a filter or passing `nil` leaves that dimension unrestricted. Different
 filters combine with AND. `class_methods` applies owner filters to the declaring
-type name before adding the display suffix: `Foo.class_methods(owner: Foo)` and
-`Foo.class_methods(owner: "Foo")` select the group displayed as `"Foo.class"`;
-regex owner filters also match the name without `.class`. Name matching does not
+type name; the printer adds the display suffix: `Foo.class_methods(owner: Foo)` and
+`Foo.class_methods(owner: "Foo")` select methods displayed under `"Foo.class"`.
+Regex owner filters also match the name without `.class`. Name matching does not
 search argument names, type expressions, defaults, or the rest of the signature. Use regex alternatives,
 such as `/hello|goodbye/`, to match either name. Filter values can be runtime
 variables.
@@ -403,10 +405,10 @@ accepted as owners. Generic declarations use their bare names, and concrete
 types retain their arguments:
 
 ```crystal
-TypedExample.methods(owner: TypedExample).keys
-# => ["TypedExample"]
-TypedExample(Int32).methods(owner: TypedExample(Int32)).keys
-# => ["TypedExample(Int32)"]
+TypedExample.methods(owner: TypedExample).first.owner
+# => "TypedExample"
+TypedExample(Int32).methods(owner: TypedExample(Int32)).first.owner
+# => "TypedExample(Int32)"
 TypedExample(Int32).methods(owner: TypedExample).empty? # => true
 ```
 
@@ -419,14 +421,12 @@ sorts the remaining methods within each group. The same options work on instance
 receivers and top-level `methods`; use `owner: "Top-level"` for the latter.
 `include_module: false` still excludes mixins before filtering `all_methods`.
 
-Empty groups remain visible by default, even when no method names match. Set
-`include_empty: false` to omit them; if no groups remain, the result is `{}`.
-An owner filter that matches no groups also returns `{}`, regardless of
-`include_empty`.
+No matching methods or owners produce an empty array (`[]`).
 
 ### Complete example
 
-For readable output, use `ap!` from the `awesome_print` dependency loaded by meta.
+For readable output, use `ap!` from the `awesome_print` dependency loaded by meta
+or the standard library's `pp!`.
 After `shards install`:
 
 ```crystal

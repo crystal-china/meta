@@ -37,11 +37,11 @@ describe "Superclass introspection" do
   end
 
   it "can enumerate root methods without adding fictitious superclasses" do
-    Object.all_methods(include_module: false).keys.should eq(["Object"])
+    Object.all_methods(include_module: false).map(&.owner.not_nil!).uniq.should eq(["Object"])
   end
 
   it "can enumerate value type methods along the superclass chain" do
-    owners = MetaSpecSuperclassValue.new.all_methods(include_module: false).keys
+    owners = MetaSpecSuperclassValue.new.all_methods(include_module: false).map(&.owner.not_nil!).uniq
 
     owners.first.should eq("MetaSpecSuperclassValue")
     owners.should contain("Value")
@@ -59,7 +59,7 @@ describe "Superclass introspection" do
     (child.superclass == MetaSpecSuperclassGenericParent(Int32)).should be_true
     child.superclasses.select(&.starts_with?("MetaSpecSuperclassGeneric")).should eq(expected)
     MetaSpecSuperclassGenericChild(Int32).superclasses.should eq(child.superclasses)
-    child.all_methods(include_module: false).keys.select(&.starts_with?("MetaSpecSuperclassGeneric")).should eq([
+    child.all_methods(include_module: false).map(&.owner.not_nil!).uniq.select(&.starts_with?("MetaSpecSuperclassGeneric")).should eq([
       "MetaSpecSuperclassGenericChild(Int32)",
       "MetaSpecSuperclassGenericParent(Int32)",
       "MetaSpecSuperclassGenericBase(Int32)",
@@ -83,10 +83,16 @@ struct MetaSpecSuperclassValue
 end
 
 class MetaSpecSuperclassGenericBase(T)
+  def generic_base
+  end
 end
 
 class MetaSpecSuperclassGenericParent(T) < MetaSpecSuperclassGenericBase(T)
+  def generic_parent
+  end
 end
 
 class MetaSpecSuperclassGenericChild(T) < MetaSpecSuperclassGenericParent(T)
+  def generic_child
+  end
 end

@@ -3,7 +3,7 @@ require "../src/meta"
 
 describe "Reflected signature layout" do
   it "wraps real method parameters at the default width without splitting expressions" do
-    method = MetaSpecSignatureLayout::Contract.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecSignatureLayout::Contract.methods.find { |entry| entry.name == "call" }.not_nil!
     expected = <<-TEXT
 private abstract def call(
     external value : Hash(String, Array(Int32 | Nil)),
@@ -24,7 +24,7 @@ TEXT
   end
 
   it "uses visible width at the exact fit boundary" do
-    method = MetaSpecSignatureLayout::Signatures.methods.values.first.find { |entry| entry.name == "compact" }.not_nil!
+    method = MetaSpecSignatureLayout::Signatures.methods.find { |entry| entry.name == "compact" }.not_nil!
     signature = method.to_s
 
     [false, true].each do |colors|
@@ -36,7 +36,7 @@ TEXT
   end
 
   it "preserves canonical signatures when width or multiline layout is disabled" do
-    method = MetaSpecSignatureLayout::Contract.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecSignatureLayout::Contract.methods.find { |entry| entry.name == "call" }.not_nil!
     {method, method.with_source}.each do |value|
       [false, true].each do |colors|
         meta_spec_layout_plain(AwesomePrint.format(value, width: nil, colors_enabled: colors)).should eq(value.to_s)
@@ -46,7 +46,7 @@ TEXT
   end
 
   it "treats type and default fragments as indivisible even when they exceed the width" do
-    method = MetaSpecSignatureLayout::Signatures.methods.values.first.find { |entry| entry.name == "literals" }.not_nil!
+    method = MetaSpecSignatureLayout::Signatures.methods.find { |entry| entry.name == "literals" }.not_nil!
     plain = AwesomePrint.format(method, width: 20, colors_enabled: false)
     colored = AwesomePrint.format(method, width: 20, colors_enabled: true)
 
@@ -57,7 +57,7 @@ TEXT
   end
 
   it "keeps splats, blocks and forall attached to their metadata elements" do
-    method = MetaSpecSignatureLayout::Signatures.methods.values.first.find { |entry| entry.name == "generic" }.not_nil!
+    method = MetaSpecSignatureLayout::Signatures.methods.find { |entry| entry.name == "generic" }.not_nil!
     expected = <<-TEXT
 def generic(
   first : T,
@@ -75,24 +75,26 @@ TEXT
       "keyword_only" => "def keyword_only(\n  *,\n  enabled = false\n)",
       "yielding"     => "def yielding(\n  value : Int32,\n  &\n)",
     }.each do |name, expected|
-      entry = MetaSpecSignatureLayout::Signatures.methods.values.first.find { |candidate| candidate.name == name }.not_nil!
+      entry = MetaSpecSignatureLayout::Signatures.methods.find { |candidate| candidate.name == name }.not_nil!
       AwesomePrint.format(entry, width: 10, indent_size: 2, colors_enabled: false).should eq(expected)
     end
   end
 
   it "accounts for array indices, mapping keys and nested indentation" do
-    method = MetaSpecSignatureLayout::Signatures.methods.values.first.find { |entry| entry.name == "compact" }.not_nil!
+    method = MetaSpecSignatureLayout::Signatures.methods.find { |entry| entry.name == "compact" }.not_nil!
     width = method.to_s.size
     AwesomePrint.format(method, width: width, colors_enabled: false).should eq(method.to_s)
     values = {"methods" => [method]}
     expected = <<-TEXT
 {
-  "methods" => [
-    [0] def compact(
-      first : Int32,
-      second : String
-    )
-  ]
+  "methods" => {
+    "MetaSpecSignatureLayout::Signatures" => [
+      [0] def compact(
+        first : Int32,
+        second : String
+      )
+    ]
+  }
 }
 TEXT
 
@@ -104,7 +106,7 @@ TEXT
   end
 
   it "can move a source location to its own line while keeping a fitting signature flat" do
-    method = MetaSpecSignatureLayout::Signatures.methods.values.first.find { |entry| entry.name == "compact" }.not_nil!
+    method = MetaSpecSignatureLayout::Signatures.methods.find { |entry| entry.name == "compact" }.not_nil!
     display = method.with_source
     width = method.to_s.size
     expected = "#{method}\n# #{method.filename}:#{method.line_number}"
@@ -115,15 +117,15 @@ TEXT
   end
 
   it "leaves standalone arguments and empty parameter lists intact" do
-    method = MetaSpecSignatureLayout::Contract.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecSignatureLayout::Contract.methods.find { |entry| entry.name == "call" }.not_nil!
     arg = method.args.first
     AwesomePrint.format(arg, width: 1, colors_enabled: false).should eq(arg.to_s)
-    empty = MetaSpecSignatureLayout::Signatures.methods.values.first.find { |entry| entry.name == "empty" }.not_nil!
+    empty = MetaSpecSignatureLayout::Signatures.methods.find { |entry| entry.name == "empty" }.not_nil!
     AwesomePrint.format(empty, width: 1, colors_enabled: false).should eq(empty.to_s)
   end
 
   it "shares layout with streamed ap! output and restores inspector state" do
-    values = {"methods" => MetaSpecSignatureLayout::Contract.methods.values.first.map(&.with_source)}
+    values = {"methods" => MetaSpecSignatureLayout::Contract.methods.map(&.with_source)}
     [false, true].each do |colors|
       inspector = AwesomePrint::Inspector.new(width: 50, indent_size: 2, colors_enabled: colors)
       formatted = AwesomePrint.format(values, inspector)
@@ -147,7 +149,7 @@ TEXT
   end
 
   it "continues to delegate raw output to the metadata struct formatter" do
-    method = MetaSpecSignatureLayout::Contract.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecSignatureLayout::Contract.methods.find { |entry| entry.name == "call" }.not_nil!
     [false, true].each do |colors|
       inspector = AwesomePrint::Inspector.new(width: 20, raw: true, colors_enabled: colors)
       output = AwesomePrint.format(method, inspector)

@@ -1,21 +1,22 @@
 require "spec"
 require "../src/meta"
 
-describe "Method query groups" do
-  it "returns one owner group for class, instance, module, struct and generic queries" do
+describe "Method query arrays and grouped display" do
+  it "returns ordinary arrays for class, instance, module, struct and generic queries" do
     [
       {MetaSpecGroups::Child.methods, "MetaSpecGroups::Child"},
       {MetaSpecGroups::Child.new.methods, "MetaSpecGroups::Child"},
-      {MetaSpecGroups::Child.class_methods, "MetaSpecGroups::Child.class"},
+      {MetaSpecGroups::Child.class_methods, "MetaSpecGroups::Child"},
+      {MetaSpecGroups::Child.all_methods(owner: MetaSpecGroups::Child), "MetaSpecGroups::Child"},
       {MetaSpecGroups::Mixin.methods, "MetaSpecGroups::Mixin"},
-      {MetaSpecGroups::Mixin.class_methods, "MetaSpecGroups::Mixin.class"},
+      {MetaSpecGroups::Mixin.class_methods, "MetaSpecGroups::Mixin"},
       {MetaSpecGroups::Value.methods, "MetaSpecGroups::Value"},
       {MetaSpecGroups::Generic(Int32).methods, "MetaSpecGroups::Generic(Int32)"},
-      {MetaSpecGroups::Generic(Int32).class_methods, "MetaSpecGroups::Generic(Int32).class"},
+      {MetaSpecGroups::Generic(Int32).class_methods, "MetaSpecGroups::Generic(Int32)"},
       {MetaSpecGroups::Generic.methods, "MetaSpecGroups::Generic"},
-      {MetaSpecGroups::Generic.class_methods, "MetaSpecGroups::Generic.class"},
+      {MetaSpecGroups::Generic.class_methods, "MetaSpecGroups::Generic"},
       {MetaSpecGroups::GenericMixin.methods, "MetaSpecGroups::GenericMixin"},
-      {MetaSpecGroups::GenericMixin.class_methods, "MetaSpecGroups::GenericMixin.class"},
+      {MetaSpecGroups::GenericMixin.class_methods, "MetaSpecGroups::GenericMixin"},
       {MetaSpecGroups::GenericMixin(Int32).methods, "MetaSpecGroups::GenericMixin(Int32)"},
       {MetaSpecGroups::GenericValue.methods, "MetaSpecGroups::GenericValue"},
       {MetaSpecGroups::GenericValue(Int32).methods, "MetaSpecGroups::GenericValue(Int32)"},
@@ -23,68 +24,62 @@ describe "Method query groups" do
       {MetaSpecGroups::Sized(Int32, 3).methods, "MetaSpecGroups::Sized(Int32, 3)"},
       {MetaSpecGroups::Variadic.methods, "MetaSpecGroups::Variadic"},
       {MetaSpecGroups::Variadic(Int32, String).methods, "MetaSpecGroups::Variadic(Int32, String)"},
-    ].each do |groups, owner|
-      groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
-      groups.keys.should eq([owner])
-      groups[owner].should_not be_empty
-      groups[owner].each { |method| method.owner.should eq(owner.sub(/\.class$/, "")) }
+    ].each do |entries, owner|
+      entries.should be_a(Array(Meta::AbstractMethod))
+      entries.should_not be_empty
+      entries.first.should be_a(Meta::Method)
+      entries.each { |method| method.owner.should eq(owner) }
     end
   end
 
-  it "keeps instance and class groups distinct when combining query results" do
-    groups = MetaSpecGroups::Child.methods.merge(MetaSpecGroups::Child.class_methods)
+  it "keeps instance and class groups distinct when printing a combined array" do
+    entries = MetaSpecGroups::Child.methods + MetaSpecGroups::Child.class_methods
+    output = AwesomePrint.format(entries, colors_enabled: false, width: nil)
 
-    groups.keys.should eq(["MetaSpecGroups::Child", "MetaSpecGroups::Child.class"])
-    groups["MetaSpecGroups::Child"].map(&.name).should contain("local")
-    groups["MetaSpecGroups::Child.class"].map(&.name).should contain("build")
+    output.should contain("\"MetaSpecGroups::Child\" => [")
+    output.should contain("\"MetaSpecGroups::Child.class\" => [")
+    output.should contain("def local()")
+    output.should contain("def build()")
   end
 
-  it "starts all_methods with the same own group and keeps ancestor arrays flat" do
+  it "starts all_methods with own methods and retains flat ancestor declarations" do
     own = MetaSpecGroups::Child.methods
-
-    [MetaSpecGroups::Child.all_methods, MetaSpecGroups::Child.new.all_methods].each do |groups|
-      groups.first.should eq(own.first)
-      groups["MetaSpecGroups::Mixin"].map(&.name).should contain("mixed")
-      groups["MetaSpecGroups::Parent"].map(&.name).should contain("inherited")
-      groups.each_value { |entries| entries.should be_a(Array(Meta::AbstractMethod)) }
+    [MetaSpecGroups::Child.all_methods, MetaSpecGroups::Child.new.all_methods].each do |entries|
+      entries.should be_a(Array(Meta::AbstractMethod))
+      entries.first(own.size).should eq(own)
+      entries.find { |entry| entry.name == "mixed" }.not_nil!.owner.should eq("MetaSpecGroups::Mixin")
+      entries.find { |entry| entry.name == "inherited" }.not_nil!.owner.should eq("MetaSpecGroups::Parent")
     end
-
-    own["MetaSpecGroups::Child"].map(&.name).should_not contain("mixed")
-    own["MetaSpecGroups::Child"].map(&.name).should_not contain("inherited")
-    class_names = MetaSpecGroups::Child.class_methods["MetaSpecGroups::Child.class"].map(&.name)
+    own.map(&.name).should_not contain("mixed")
+    own.map(&.name).should_not contain("inherited")
+    class_names = MetaSpecGroups::Child.class_methods.map(&.name)
     class_names.should contain("build")
     ["local", "mixed", "inherited"].each { |name| class_names.should_not contain(name) }
   end
 
-  it "groups top-level declarations under a display label without assigning them a type owner" do
-    groups = methods
-
-    groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
-    groups.keys.should eq(["Top-level"])
-    entry = groups["Top-level"].find { |method| method.name == "meta_spec_group_top" }.not_nil!
-    entry.owner.should be_nil
-    entry.class_method?.should be_false
+  it "labels top-level methods when printing without assigning a type owner" do
+    entries = methods(/^meta_spec_group_top$/)
+    entries.should be_a(Array(Meta::AbstractMethod))
+    entries.first.owner.should be_nil
+    entries.first.class_method?.should be_false
+    AwesomePrint.format(entries, colors_enabled: false).should contain("\"Top-level\" => [")
   end
 
-  it "prints every query as owner groups through format and ap!, including raw output" do
-    [MetaSpecGroups::Child.methods, MetaSpecGroups::Child.class_methods, MetaSpecGroups::Child.all_methods,
-     MetaSpecGroups::Empty.methods].each do |groups|
+  it "prints nonempty query arrays as groups through format and ap!, including raw output" do
+    [MetaSpecGroups::Child.methods, MetaSpecGroups::Child.class_methods,
+     MetaSpecGroups::Child.all_methods(owner: /^MetaSpecGroups::/)].each do |entries|
       [false, true].each do |raw|
-        formatted = AwesomePrint.format(groups, raw: raw, colors_enabled: false, width: nil)
-        groups.each do |owner, entries|
+        formatted = AwesomePrint.format(entries, raw: raw, colors_enabled: false, width: nil)
+        entries.each do |method|
+          owner = method.class_method? ? "#{method.owner}.class" : method.owner.not_nil!
           formatted.should contain(owner.inspect)
-          if raw
-            formatted.should contain("@args") unless entries.empty?
-          else
-            entries.each { |entry| formatted.should contain(entry.to_s) }
-          end
+          formatted.should contain(raw ? "@args" : method.to_s)
         end
-
         previous_output = AwesomePrint.output
         output = IO::Memory.new
         begin
           AwesomePrint.output = output
-          ap! groups, raw: raw, colors_enabled: false, width: nil
+          ap!(entries, raw: raw, colors_enabled: false, width: nil).should be(entries)
           output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
         ensure
           AwesomePrint.output = previous_output

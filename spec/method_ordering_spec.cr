@@ -75,22 +75,22 @@ describe "Method name ordering" do
     instance_names = {{MetaSpecMethodOrdering::Receiver.methods.map(&.name.stringify)}}.select(&.starts_with?("order_"))
     class_names = {{MetaSpecMethodOrdering::Receiver.class.methods.map(&.name.stringify)}}.select(&.starts_with?("order_"))
 
-    [MetaSpecMethodOrdering::Receiver.methods.values.first, MetaSpecMethodOrdering::Receiver.methods(sort: false).values.first, MetaSpecMethodOrdering::Receiver.new.methods.values.first].each do |methods|
+    [MetaSpecMethodOrdering::Receiver.methods, MetaSpecMethodOrdering::Receiver.methods(sort: false), MetaSpecMethodOrdering::Receiver.new.methods].each do |methods|
       methods.map(&.name).select(&.starts_with?("order_")).should eq(instance_names)
     end
-    [MetaSpecMethodOrdering::Receiver.class_methods.values.first, MetaSpecMethodOrdering::Receiver.class_methods(sort: false).values.first].each do |methods|
+    [MetaSpecMethodOrdering::Receiver.class_methods, MetaSpecMethodOrdering::Receiver.class_methods(sort: false)].each do |methods|
       methods.map(&.name).select(&.starts_with?("order_")).should eq(class_names)
     end
   end
 
   it "sorts instance, class, module, and generic method queries by name" do
     [
-      {MetaSpecMethodOrdering::Receiver.methods.values.first, MetaSpecMethodOrdering::Receiver.methods(sort: true).values.first},
-      {MetaSpecMethodOrdering::Receiver.new.methods.values.first, MetaSpecMethodOrdering::Receiver.new.methods(sort: true).values.first},
-      {MetaSpecMethodOrdering::Receiver.class_methods.values.first, MetaSpecMethodOrdering::Receiver.class_methods(sort: true).values.first},
-      {MetaSpecMethodOrdering::Mixin(String).methods.values.first, MetaSpecMethodOrdering::Mixin(String).methods(sort: true).values.first},
-      {MetaSpecMethodOrdering::Generic(Int32).methods.values.first, MetaSpecMethodOrdering::Generic(Int32).methods(sort: true).values.first},
-      {MetaSpecMethodOrdering::Generic(Int32).class_methods.values.first, MetaSpecMethodOrdering::Generic(Int32).class_methods(sort: true).values.first},
+      {MetaSpecMethodOrdering::Receiver.methods, MetaSpecMethodOrdering::Receiver.methods(sort: true)},
+      {MetaSpecMethodOrdering::Receiver.new.methods, MetaSpecMethodOrdering::Receiver.new.methods(sort: true)},
+      {MetaSpecMethodOrdering::Receiver.class_methods, MetaSpecMethodOrdering::Receiver.class_methods(sort: true)},
+      {MetaSpecMethodOrdering::Mixin(String).methods, MetaSpecMethodOrdering::Mixin(String).methods(sort: true)},
+      {MetaSpecMethodOrdering::Generic(Int32).methods, MetaSpecMethodOrdering::Generic(Int32).methods(sort: true)},
+      {MetaSpecMethodOrdering::Generic(Int32).class_methods, MetaSpecMethodOrdering::Generic(Int32).class_methods(sort: true)},
     ].each do |original, sorted|
       sorted.map(&.name).should eq(original.map(&.name).sort)
       sorted.group_by(&.name).each do |name, entries|
@@ -100,9 +100,9 @@ describe "Method name ordering" do
   end
 
   it "preserves same-name overload order and leaves earlier query results untouched" do
-    original = MetaSpecMethodOrdering::Receiver.methods.values.first
+    original = MetaSpecMethodOrdering::Receiver.methods
     signatures = original.map(&.to_s)
-    sorted = MetaSpecMethodOrdering::Receiver.methods(sort: true).values.first
+    sorted = MetaSpecMethodOrdering::Receiver.methods(sort: true)
     overloads = original.select { |method| method.name == "order_beta" }
 
     overloads.size.should eq(2)
@@ -111,9 +111,9 @@ describe "Method name ordering" do
   end
 
   it "sorts top-level declarations using the same option" do
-    sorted = methods(sort: true)["Top-level"]
+    sorted = methods(sort: true)
 
-    sorted.map(&.name).should eq(methods["Top-level"].map(&.name).sort)
+    sorted.map(&.name).should eq(methods.map(&.name).sort)
     sorted.map(&.name).select(&.starts_with?("meta_spec_order_")).should eq(["meta_spec_order_alpha", "meta_spec_order_zeta"])
   end
 
@@ -123,6 +123,8 @@ describe "Method name ordering" do
         {MetaSpecMethodOrdering::Receiver.all_methods(include_module: include_module), MetaSpecMethodOrdering::Receiver.all_methods(include_module: include_module, sort: true)},
         {MetaSpecMethodOrdering::Receiver.new.all_methods(include_module: include_module), MetaSpecMethodOrdering::Receiver.new.all_methods(include_module: include_module, sort: true)},
       ].each do |original, sorted|
+        original = original.group_by(&.owner.not_nil!)
+        sorted = sorted.group_by(&.owner.not_nil!)
         sorted.keys.should eq(original.keys)
         sorted.has_key?("MetaSpecMethodOrdering::Mixin(String)").should eq(include_module)
         sorted.each do |owner, entries|
@@ -135,19 +137,17 @@ describe "Method name ordering" do
     end
   end
 
-  it "retains a typed empty owner group when sorting a module without methods" do
-    groups = MetaSpecMethodOrdering::Empty.methods(sort: true)
-
-    groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
-    groups.keys.should eq(["MetaSpecMethodOrdering::Empty"])
-    groups["MetaSpecMethodOrdering::Empty"].should be_empty
+  it "returns a typed empty array when sorting a module without methods" do
+    entries = MetaSpecMethodOrdering::Empty.methods(sort: true)
+    entries.should be_a(Array(Meta::AbstractMethod))
+    entries.should be_empty
   end
 
   it "preserves sorted order when source display and streamed printing are used" do
-    display = MetaSpecMethodOrdering::Receiver.methods(sort: true).transform_values { |entries| entries.map(&.with_source) }
+    display = MetaSpecMethodOrdering::Receiver.methods(sort: true).map(&.with_source)
     inspector = AwesomePrint::Inspector.new(colors_enabled: false, index: false, width: nil)
     formatted = AwesomePrint.format(display, inspector)
-    positions = display.values.first.map { |method| formatted.index(method.to_s).not_nil! }
+    positions = display.map { |method| formatted.index(method.to_s).not_nil! }
 
     positions.should eq(positions.sort)
     output = IO::Memory.new

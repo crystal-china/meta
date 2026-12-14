@@ -3,7 +3,7 @@ require "../src/meta"
 
 describe "Method source locations" do
   it "reports instance method declarations through class and object entry points" do
-    [MetaSpecLocated.methods.values.first, MetaSpecLocated.new.methods.values.first].each do |method_list|
+    [MetaSpecLocated.methods, MetaSpecLocated.new.methods].each do |method_list|
       method = method_list.find { |method| method.name == "located_instance" }.not_nil!
 
       meta_spec_assert_source_location(method, "def located_instance")
@@ -11,19 +11,19 @@ describe "Method source locations" do
   end
 
   it "reports class method declarations" do
-    method = MetaSpecLocated.class_methods.values.first.find { |method| method.name == "located_class" }.not_nil!
+    method = MetaSpecLocated.class_methods.find { |method| method.name == "located_class" }.not_nil!
 
     meta_spec_assert_source_location(method, "def self.located_class")
   end
 
   it "reports top-level method declarations" do
-    method = methods["Top-level"].find { |method| method.name == "meta_spec_located_top" }.not_nil!
+    method = methods.find { |method| method.name == "meta_spec_located_top" }.not_nil!
 
     meta_spec_assert_source_location(method, "def meta_spec_located_top")
   end
 
   it "preserves the declaring source for overridden methods" do
-    groups = MetaSpecLocatedChild.new.all_methods
+    groups = MetaSpecLocatedChild.new.all_methods.group_by(&.owner.not_nil!)
     parent_method = groups["MetaSpecLocated"].find { |method| method.name == "located_instance" }.not_nil!
     child_method = groups["MetaSpecLocatedChild"].find { |method| method.name == "located_instance" }.not_nil!
 
@@ -32,7 +32,7 @@ describe "Method source locations" do
   end
 
   it "preserves the declaring source for included module methods" do
-    method = MetaSpecLocated.new.all_methods["MetaSpecLocatedMixin"].find { |method| method.name == "located_mixin" }.not_nil!
+    method = MetaSpecLocated.new.all_methods(owner: "MetaSpecLocatedMixin").find { |method| method.name == "located_mixin" }.not_nil!
 
     meta_spec_assert_source_location(method, "def located_mixin")
   end

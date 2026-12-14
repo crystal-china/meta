@@ -9,6 +9,7 @@ describe "Object#all_methods" do
         MetaSpecChild.all_methods(include_module: include_module),
         MetaSpecChild.new.all_methods(include_module: include_module),
       ].each do |groups|
+        groups = groups.group_by(&.owner.not_nil!)
         groups.keys.first.should eq("MetaSpecChild")
         groups.has_key?("Class").should be_false
         groups["MetaSpecChild"].map(&.name).should contain("child_method")
@@ -26,6 +27,7 @@ describe "Object#all_methods" do
         MetaSpecOwnerNamespace::Generic(Int32).all_methods(include_module: include_module),
         MetaSpecOwnerNamespace::Generic(Int32).new.all_methods(include_module: include_module),
       ].each do |groups|
+        groups = groups.group_by(&.owner.not_nil!)
         groups.keys.first.should eq("MetaSpecOwnerNamespace::Generic(Int32)")
         method = groups["MetaSpecOwnerNamespace::Generic(Int32)"].find { |entry| entry.name == "generic_owned" }.not_nil!
         method.args.first.restriction.should eq("T")
@@ -34,7 +36,7 @@ describe "Object#all_methods" do
   end
 
   it "can exclude module methods and only walk the superclass chain" do
-    groups = MetaSpecChild.new.all_methods(include_module: false)
+    groups = MetaSpecChild.new.all_methods(include_module: false).group_by(&.owner.not_nil!)
 
     groups.keys.select(&.starts_with?("MetaSpec")).should eq([
       "MetaSpecChild",
@@ -46,7 +48,7 @@ describe "Object#all_methods" do
   end
 
   it "groups methods by their declaring class or module" do
-    groups = MetaSpecChild.new.all_methods
+    groups = MetaSpecChild.new.all_methods.group_by(&.owner.not_nil!)
 
     groups["MetaSpecChild"].map(&.name).should contain("child_method")
     groups["MetaSpecParent"].map(&.name).should contain("parent_method")
@@ -57,28 +59,30 @@ describe "Object#all_methods" do
   end
 
   it "retains overridden definitions in both owner groups" do
-    groups = MetaSpecChild.new.all_methods
+    groups = MetaSpecChild.new.all_methods.group_by(&.owner.not_nil!)
 
     groups["MetaSpecChild"].count { |method| method.name == "shared_method" }.should eq(1)
     groups["MetaSpecParent"].count { |method| method.name == "shared_method" }.should eq(1)
   end
 
   it "handles user-defined generic mixins" do
-    groups = MetaSpecGenericReceiver.new.all_methods
+    groups = MetaSpecGenericReceiver.new.all_methods.group_by(&.owner.not_nil!)
     method = groups["MetaSpecGenericMixin(String)"].find { |method| method.name == "generic_mixed_method" }.not_nil!
 
     method.args.first.restriction.should eq("T")
-    MetaSpecGenericReceiver.new.all_methods(include_module: false).keys.should_not contain("MetaSpecGenericMixin(String)")
+    MetaSpecGenericReceiver.new.all_methods(include_module: false).map(&.owner.not_nil!).uniq.should_not contain("MetaSpecGenericMixin(String)")
   end
 
   it "handles Comparable ancestors with different generic arguments" do
     meta_spec_comparable_samples.each_value do |groups|
+      groups = groups.group_by(&.owner.not_nil!)
       groups.keys.any?(&.starts_with?("Comparable(")).should be_true
     end
   end
 
   it "preserves the actual Comparable owner rather than replacing it with the generic template" do
     meta_spec_comparable_samples.each do |label, groups|
+      groups = groups.group_by(&.owner.not_nil!)
       owner, comparable_methods = groups.find { |name, _| name.starts_with?("Comparable(") }.not_nil!
 
       comparable_methods.map(&.name).should contain("<"), label

@@ -3,11 +3,11 @@ require "../src/meta"
 
 describe "Class method metadata" do
   it "distinguishes instance and class methods with the same name and owner" do
-    class_method = MetaSpecClassMethodFlags::Receiver.class_methods.values.first.find { |method| method.name == "call" }.not_nil!
+    class_method = MetaSpecClassMethodFlags::Receiver.class_methods.find { |method| method.name == "call" }.not_nil!
 
     class_method.class_method?.should be_true
     class_method.owner.should eq("MetaSpecClassMethodFlags::Receiver")
-    [MetaSpecClassMethodFlags::Receiver.methods.values.first, MetaSpecClassMethodFlags::Receiver.new.methods.values.first].each do |methods|
+    [MetaSpecClassMethodFlags::Receiver.methods, MetaSpecClassMethodFlags::Receiver.new.methods].each do |methods|
       instance_method = methods.find { |method| method.name == "call" }.not_nil!
 
       instance_method.class_method?.should be_false
@@ -22,41 +22,39 @@ describe "Class method metadata" do
         MetaSpecClassMethodFlags::Receiver.all_methods(include_module: include_module),
         MetaSpecClassMethodFlags::Receiver.new.all_methods(include_module: include_module),
       ].each do |groups|
-        groups.each_value do |methods|
-          methods.each { |method| method.class_method?.should be_false }
-        end
+        groups.each { |method| method.class_method?.should be_false }
       end
     end
   end
 
   it "distinguishes module instance declarations from module class methods" do
-    MetaSpecClassMethodFlags::Mixin.methods.values.first.find { |method| method.name == "mixed" }.not_nil!.class_method?.should be_false
-    MetaSpecClassMethodFlags::Mixin.class_methods.values.first.find { |method| method.name == "utility" }.not_nil!.class_method?.should be_true
+    MetaSpecClassMethodFlags::Mixin.methods.find { |method| method.name == "mixed" }.not_nil!.class_method?.should be_false
+    MetaSpecClassMethodFlags::Mixin.class_methods.find { |method| method.name == "utility" }.not_nil!.class_method?.should be_true
   end
 
   it "preserves class method flags on concrete generic types and templates" do
     [
-      {MetaSpecClassMethodFlags::Generic(Int32).class_methods.values.first, "MetaSpecClassMethodFlags::Generic(Int32)"},
-      {MetaSpecClassMethodFlags::Generic(String).class_methods.values.first, "MetaSpecClassMethodFlags::Generic(String)"},
-      {MetaSpecClassMethodFlags::Generic.class_methods.values.first, "MetaSpecClassMethodFlags::Generic"},
+      {MetaSpecClassMethodFlags::Generic(Int32).class_methods, "MetaSpecClassMethodFlags::Generic(Int32)"},
+      {MetaSpecClassMethodFlags::Generic(String).class_methods, "MetaSpecClassMethodFlags::Generic(String)"},
+      {MetaSpecClassMethodFlags::Generic.class_methods, "MetaSpecClassMethodFlags::Generic"},
     ].each do |methods, owner|
       method = methods.find { |entry| entry.name == "call" }.not_nil!
 
       method.class_method?.should be_true
       method.owner.should eq(owner)
     end
-    MetaSpecClassMethodFlags::Generic(Int32).methods.values.first.find { |method| method.name == "call" }.not_nil!.class_method?.should be_false
+    MetaSpecClassMethodFlags::Generic(Int32).methods.find { |method| method.name == "call" }.not_nil!.class_method?.should be_false
   end
 
   it "marks private class methods independently of visibility" do
-    method = MetaSpecClassMethodFlags::Receiver.class_methods.values.first.find { |entry| entry.name == "hidden" }.not_nil!
+    method = MetaSpecClassMethodFlags::Receiver.class_methods.find { |entry| entry.name == "hidden" }.not_nil!
 
     method.class_method?.should be_true
     method.visibility.should eq(:private)
   end
 
   it "does not classify top-level declarations as class methods" do
-    method = methods["Top-level"].find { |entry| entry.name == "meta_spec_class_flag_top" }.not_nil!
+    method = methods.find { |entry| entry.name == "meta_spec_class_flag_top" }.not_nil!
 
     method.class_method?.should be_false
     method.owner.should be_nil

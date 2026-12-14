@@ -54,7 +54,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "preserves reflected method signatures with colors enabled or disabled" do
-    methods = MetaSpecAwesomePrint::Signatures.methods.values.first + MetaSpecAwesomePrint::Contract.methods.values.first + MetaSpecAwesomePrint::Prefixes.methods.values.first
+    methods = MetaSpecAwesomePrint::Signatures.methods + MetaSpecAwesomePrint::Contract.methods + MetaSpecAwesomePrint::Prefixes.methods
 
     methods.each do |method|
       method.inspect.should eq(method.to_s)
@@ -69,7 +69,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "preserves reflected argument signatures, including defaults, splats, and blocks" do
-    args = MetaSpecAwesomePrint::Signatures.methods.values.first.flat_map do |method|
+    args = MetaSpecAwesomePrint::Signatures.methods.flat_map do |method|
       method.args + [method.double_splat, method.block_arg].compact
     end
 
@@ -86,7 +86,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "colors the keyword and name of a reflected public method" do
-    method = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "perform" }.not_nil!
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "perform" }.not_nil!
     output = AwesomePrint.format(method, colors_enabled: true, width: nil)
 
     output.should contain(AwesomePrint::Colors.keyword("def"))
@@ -95,7 +95,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "colors visibility and abstract prefixes from reflected metadata" do
-    methods = MetaSpecAwesomePrint::Prefixes.methods.values.first
+    methods = MetaSpecAwesomePrint::Prefixes.methods
     {
       "call"           => ["abstract", "def"],
       "hidden"         => ["private", "abstract", "def"],
@@ -113,7 +113,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "colors argument aliases and delegates type and default fragments without quoting them" do
-    methods = MetaSpecAwesomePrint::Signatures.methods.values.first
+    methods = MetaSpecAwesomePrint::Signatures.methods
     inspector = AwesomePrint::Inspector.new(colors_enabled: true, width: nil)
 
     ["call", "callback", "[]?"].each do |name|
@@ -147,7 +147,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "colors splats, blocks, and forall parameters using their metadata roles" do
-    method = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "generic" }.not_nil!
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "generic" }.not_nil!
     output = AwesomePrint.format(method, colors_enabled: true, width: nil)
 
     ["first", "rest", "options", "block"].each do |name|
@@ -161,7 +161,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "colors bare splats, unnamed blocks, and operator method names without changing text" do
-    methods = MetaSpecAwesomePrint::Signatures.methods.values.first
+    methods = MetaSpecAwesomePrint::Signatures.methods
     {"keyword_only" => "*", "yielding" => "&"}.each do |name, marker|
       method = methods.find { |entry| entry.name == name }.not_nil!
       output = AwesomePrint.format(method, colors_enabled: true, width: nil)
@@ -177,7 +177,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "expands reflected method and argument metadata in raw mode" do
-    method = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "call" }.not_nil!
     arg = method.args.find { |entry| entry.name == "state" }.not_nil!
     method_output = AwesomePrint.format(method, raw: true, colors_enabled: false)
     arg_output = AwesomePrint.format(arg, raw: true, colors_enabled: false)
@@ -193,8 +193,8 @@ describe "Meta awesome_print integration" do
 
   it "preserves all_methods owner groups and their reflected signatures" do
     owners = ["MetaSpecAwesomePrint::Signatures", "MetaSpecAwesomePrint::Contract"]
-    groups = MetaSpecAwesomePrint::Signatures.new.all_methods.select { |owner, _| owners.includes?(owner) }
-    groups.keys.sort.should eq(owners.sort)
+    groups = MetaSpecAwesomePrint::Signatures.new.all_methods.select { |entry| owners.includes?(entry.owner) }
+    groups.map(&.owner.not_nil!).uniq.sort.should eq(owners.sort)
 
     [false, true].each do |raw|
       output = meta_spec_print_without_colors(AwesomePrint.format(groups, raw: raw, colors_enabled: true, width: nil))
@@ -204,16 +204,14 @@ describe "Meta awesome_print integration" do
         output.should contain("@args")
         output.should contain("@abstract")
       else
-        groups.each_value do |methods|
-          methods.each { |method| output.should contain(method.to_s) }
-        end
+        groups.each { |method| output.should contain(method.to_s) }
       end
     end
   end
 
   it "prints mixed reflected metadata consistently in nested containers and ap!" do
-    method = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
-    arg = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "generic" }.not_nil!.double_splat.not_nil!
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "call" }.not_nil!
+    arg = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "generic" }.not_nil!.double_splat.not_nil!
     type = MetaSpecAwesomePrint::Parent.subclasses.find { |entry| entry.name == "MetaSpecAwesomePrint::Child" }.not_nil!
     values = [method, arg, type] of Meta::AbstractMethod | Meta::Arg | Meta::AbstractType
 
@@ -241,8 +239,8 @@ describe "Meta awesome_print integration" do
 
   it "shares collection limits and indentation when printing reflected owner groups" do
     owner = "MetaSpecAwesomePrint::Signatures"
-    methods = MetaSpecAwesomePrint::Signatures.new.all_methods[owner].sort_by(&.name)
-    groups = {owner => methods}
+    methods = MetaSpecAwesomePrint::Signatures.new.all_methods(owner: owner).sort_by(&.name)
+    groups = methods
 
     [false, true].each do |multiline|
       formatted = AwesomePrint.format(groups, multiline: multiline, index: false, limit: 3, indent_size: 2, colors_enabled: false)
@@ -264,7 +262,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "preserves the current inspector's limits and indentation in raw field expansion" do
-    method = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "call" }.not_nil!
     arg = method.args.find { |entry| entry.name == "state" }.not_nil!
     values = {"metadata" => [arg]}
     inspector = AwesomePrint::Inspector.new(raw: true, index: false, limit: 3, indent_size: 2, colors_enabled: false)
@@ -286,7 +284,7 @@ describe "Meta awesome_print integration" do
   end
 
   it "preserves recursion detection around real metadata in both normal and raw output" do
-    method = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
+    method = MetaSpecAwesomePrint::Signatures.methods.find { |entry| entry.name == "call" }.not_nil!
     arg = method.args.first
     type = MetaSpecAwesomePrint::Parent.subclasses.first
     values = [method, arg, type] of MetaSpecRecursivePrintValue

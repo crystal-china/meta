@@ -15,7 +15,7 @@ describe "Meta help" do
     output.scan(/def methods\(/).size.should eq(3)
     output.should contain("include_module : Bool = true")
     output.scan(/sort : Bool = false/).size.should eq(5)
-    ["name :", "owner :", "visibility :", "include_empty : Bool = true"].each do |option|
+    ["name :", "owner :", "visibility :"].each do |option|
       output.should contain(option)
     end
   end
@@ -40,7 +40,7 @@ describe "Meta help" do
   end
 
   it "is a private kernel method callable from an instance method" do
-    help = Meta::Kernel.methods.values.first.find { |method| method.name == "meta_help" }.not_nil!
+    help = Meta::Kernel.methods.find { |method| method.name == "meta_help" }.not_nil!
     help.visibility.should eq(:private)
 
     output = meta_spec_capture_help { MetaSpecHelpCaller.new.call.should be_nil }

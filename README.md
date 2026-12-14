@@ -78,40 +78,55 @@ class Bar < Foo
 end
 
 ap! Baz.class_methods
-pp! Bar.methods
-ap! Bar.all_methods /pretty/
+puts
+ap! Bar.methods
+puts
+pp! Bar.all_methods /pretty/
+puts
+ap! Bar.all_methods(/pretty/).map &.with_source
 ```
 
 ```
-1.cr:15  Baz.class_methods  (Hash(String, Array(Meta::AbstractMethod)))
+1.cr:15  Baz.class_methods  (Array(Meta::AbstractMethod))
 {
     "Baz.class" => [
         [0] def hello()
     ]
 }
-Bar.methods # => {"Bar" => [def bar()]}
-1.cr:17  Bar.all_methods(/pretty/)  (Hash(String, Array(Meta::AbstractMethod)))
+
+1.cr:17  Bar.methods  (Array(Meta::AbstractMethod))
 {
-                           "Bar" => [],
-                           "Baz" => [],
-                           "Foo" => [],
-                     "Reference" => [
+    "Bar" => [
+        [0] def bar()
+    ]
+}
+
+Bar.all_methods(/pretty/) # => {"Reference" => [def pretty_print(pp) : Nil],
+ "Object" =>
+  [def pretty_print(pp : PrettyPrint) : Nil,
+   def pretty_inspect(width = 79, newline = "\n", indent = 0) : String]}
+
+1.cr:21  (Bar.all_methods(/pretty/)).map(&.with_source)  (Array(Meta::MethodWithSource))
+{
+    "Reference" => [
         [0] def pretty_print(pp) : Nil
+        # /home/zw963/Crystal/share/crystal/src/reference.cr:133
     ],
-                        "Object" => [
-        [0] def pretty_print(pp : PrettyPrint) : Nil,
+       "Object" => [
+        [0] def pretty_print(pp : PrettyPrint) : Nil
+        # /home/zw963/Crystal/share/crystal/src/object.cr:355,
         [1] def pretty_inspect(width = 79, newline = "\n", indent = 0) : String
-    ],
-    "Colorize::ObjectExtensions" => []
+        # /home/zw963/Crystal/share/crystal/src/object.cr:360
+    ]
 }
 ```
 
 | Call | Result |
 | --- | --- |
 | `Foo.methods` / `Foo.new.methods` | Instance methods declared by `Foo`. |
-| `Foo.class_methods` | Class methods declared by `Foo`, grouped under `"Foo.class"`. |
-| `Foo.all_methods` / `Foo.new.all_methods` | Instance methods from `Foo` and its ancestors, grouped by declaring class or module. |
-| `methods` | Top-level methods, grouped under `"Top-level"`. |
+| `Foo.class_methods` | Class methods declared by `Foo`; printed under `"Foo.class"`. |
+| `Foo.all_methods` / `Foo.new.all_methods` | Instance methods from `Foo` and its ancestors. |
+| `methods` | Top-level methods; printed under `"Top-level"`. |
 | `Foo.new.instance_vars` | Instance variable names, such as `["@name"]`. |
 | `Foo.new.superclass` | Native superclass, or `nil` at the root. |
 | `Foo.new.superclasses` | Superclass names through `Object`. |
@@ -121,8 +136,11 @@ Bar.methods # => {"Bar" => [def bar()]}
 | `Foo.ancestors` | Ancestor class and module names. |
 | `SomeModule.includers` | Types including this module. |
 
-Method queries return `Hash(String, Array(Meta::AbstractMethod))`. Other name lists
-return `Array(String)`; empty lists are `[]`.
+All method queries return `Array(Meta::AbstractMethod)`: use `.first`, `.find`,
+and `.map` directly. `ap!` and `pp!` display nonempty method arrays grouped by
+owner, adding `.class` for class methods. Same-name overloads and inherited
+declarations are retained. No matches return `[]`; empty owners are not displayed.
+Other name lists return `Array(String)`.
 
 ### Filtering and sorting
 
@@ -135,7 +153,6 @@ be positional or named; all other parameters must be named:
 | `owner` | `nil` | Class/module constant or string: exact declaring type. Regex: type name pattern. |
 | `visibility` | `nil` | `:public`, `:protected`, or `:private`. |
 | `sort` | `false` | `true` sorts names within each group, preserving overload and group order. |
-| `include_empty` | `true` | `false` hides groups with no matching methods. |
 
 Filters combine with AND; `nil` leaves a filter unrestricted. For a generic type
 `Box(T)`, `owner: Box` selects its declaration and `owner: Box(Int32)` only that
@@ -143,29 +160,25 @@ specialization. For `class_methods`, owner filters still use the declaring type
 (e.g. `owner: Foo` or `owner: "Foo"`), without the display suffix `.class`.
 
 ```crystal
-ap! Foo.methods("hello", sort: true)
+ap! Foo.methods("foo", sort: true)
+ap! methods /^build/
 ap! Foo.class_methods(visibility: :public)
-ap! Foo.all_methods(/hello|goodbye/, owner: Foo, include_empty: false)
+ap! Bar.all_methods(/foo|bar/, owner: Foo)
 ap! Foo.all_methods(owner: /Enumerable/)
-ap! methods(name: /^build/)
 ```
 
 `all_methods` also accepts the keyword parameter `include_module` (default `true`):
 
 ```crystal
-ap! Foo.all_methods(/hello/, sort: true, include_module: false) # Exclude modules.
-Foo.all_methods /hello/, include_module: true # Parentheses are optional.
+ap! Bar.all_methods(/foo|bar/, sort: true, include_module: false) # Exclude modules.
 ```
-
-Empty groups stay visible by default, such as `{"Foo" => []}`. An unmatched owner
-returns `{}`; `include_empty: false` also returns `{}` when nothing matches.
 
 ### Source locations and printing
 
 ```crystal
-method = Foo.methods["Foo"].first
+method = Foo.methods.first
 ap! method.with_source # Signature followed by filename and line number.
-ap! Foo.all_methods.transform_values { |entries| entries.map(&.with_source) }
+ap! Foo.all_methods.map &.with_source
 ap! Foo.methods, width: 100
 ap! Foo.methods, width: nil # Disable automatic wrapping (default width: 80).
 ap! Foo.methods, multiline: false # Single-line output.

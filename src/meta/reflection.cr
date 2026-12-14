@@ -126,11 +126,10 @@ class Class
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
-    include_empty : Bool = true,
-  ) : Hash(String, Array(Meta::AbstractMethod))
+  ) : Array(Meta::AbstractMethod)
     Meta::MethodQuery.apply(
-      {__meta_owner_name => __meta_build_methods(:instance)},
-      name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
+      __meta_build_methods(:instance),
+      name: name, owner: owner, visibility: visibility, sort: sort,
     )
   end
 
@@ -140,12 +139,11 @@ class Class
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
-    include_empty : Bool = true,
-  ) : Hash(String, Array(Meta::AbstractMethod))
+  ) : Array(Meta::AbstractMethod)
     Meta::MethodQuery.apply(
-      {__meta_owner_name => __meta_build_methods(:instance, class_methods: true)},
-      name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
-    ).transform_keys { |declaring_owner| "#{declaring_owner}.class" }
+      __meta_build_methods(:instance, class_methods: true),
+      name: name, owner: owner, visibility: visibility, sort: sort,
+    )
   end
 end
 
@@ -156,11 +154,10 @@ class Object
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
-    include_empty : Bool = true,
-  ) : Hash(String, Array(Meta::AbstractMethod))
+  ) : Array(Meta::AbstractMethod)
     Meta::MethodQuery.apply(
-      {__meta_owner_name => __meta_build_methods(:instance)},
-      name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
+      __meta_build_methods(:instance),
+      name: name, owner: owner, visibility: visibility, sort: sort,
     )
   end
 
@@ -170,19 +167,18 @@ class Object
     owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
-    include_empty : Bool = true,
     include_module : Bool = true,
-  ) : Hash(String, Array(Meta::AbstractMethod))
-    a = methods
+  ) : Array(Meta::AbstractMethod)
+    a = __meta_build_methods(:instance)
 
     {% for ancestor, index in @type.ancestors %}
       if include_module || {{!ancestor.module?}}
-        a[__meta_owner_name(:instance, {{index}})] = __meta_build_methods(:instance, ancestor_index: {{index}})
+        a.concat(__meta_build_methods(:instance, ancestor_index: {{index}}))
       end
     {% end %}
 
     Meta::MethodQuery.apply(
-      a, name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty)
+      a, name: name, owner: owner, visibility: visibility, sort: sort)
   end
 
   def instance_vars : Array(String)
@@ -223,18 +219,21 @@ def methods(
   owner : String | Regex | Class | Nil = nil,
   visibility : Symbol? = nil,
   sort : Bool = false,
-  include_empty : Bool = true,
-) : Hash(String, Array(Meta::AbstractMethod))
+) : Array(Meta::AbstractMethod)
   Meta::MethodQuery.apply(
-    {"Top-level" => __meta_build_methods},
-    name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
+    __meta_build_methods,
+    name: name, owner: owner, visibility: visibility, sort: sort,
   )
 end
 
 module Meta::Kernel
   # Lists this shard's public reflection helpers and its printer.
   private def meta_help : Nil
-    helpers = ::methods(sort: true).merge(::Object.methods(sort: true)).merge(::Class.methods(sort: true)).transform_values do |entries|
+    helpers = {
+      "Top-level" => ::methods(sort: true),
+      "Object"    => ::Object.methods(sort: true),
+      "Class"     => ::Class.methods(sort: true),
+    }.transform_values do |entries|
       entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public && !entry.name.starts_with?("__meta_") }
       entries.map { |entry| entry.as(Meta::AbstractMethod | String) }
     end

@@ -14,21 +14,25 @@ The regression tests for the six fixes are:
 | `false` and `nil` defaults at all three method entry points | [default_values_spec.cr](default_values_spec.cr) |
 | Generic subclass identities and branch isolation | [subclasses_spec.cr](subclasses_spec.cr) |
 | Method arguments, blocks, visibility, free variables, and overloads | [method_signatures_spec.cr](method_signatures_spec.cr) |
-| Empty metadata arrays and retained empty method groups | [empty_collections_spec.cr](empty_collections_spec.cr) |
+| Empty metadata and method arrays | [empty_collections_spec.cr](empty_collections_spec.cr) |
 | Root termination and concrete generic superclass chains | [superclasses_spec.cr](superclasses_spec.cr) |
 | Symmetric equality and consistent Set/Hash keys | [type_equality_spec.cr](type_equality_spec.cr) |
 
-`method_groups_spec.cr` checks the common Hash return format for instance,
-class, module, struct, generic, and top-level queries, plus direct grouped
-printing through `format` and `ap!`, including raw output. Empty groups are
-checked in `empty_collections_spec.cr` and `method_ordering_spec.cr`.
+`method_groups_spec.cr` checks ordinary Array return values for instance, class,
+module, struct, generic, and top-level queries, plus grouped printing through
+`format` and `ap!`, including raw output. Empty arrays are checked in
+`empty_collections_spec.cr` and `method_ordering_spec.cr`.
+`method_array_printing_spec.cr` checks same-name declarations from different
+owners, standard-library pretty printing, source-decorated and mixed method
+arrays, colors, raw fields, nested containers, streamed output, and unchanged
+ordinary/union array rendering. The source-map shorthand is exercised directly.
 Generic declaration names omit their placeholder parameters, while concrete,
 numeric and variadic arguments remain visible. Group names and method owners
 are checked together, including private generic declarations and symbolic
 ancestor arguments. Class method groups add `.class` while metadata and owner
 filters retain the declaring type name; merged instance and class groups remain
 distinct. Method annotations continue to retain declared parameters.
-`method_filters_spec.cr` checks the shared name, owner, visibility and empty-group
+`method_filters_spec.cr` checks the shared name, owner, and visibility
 options through every entry point. It checks positional and named `name` values,
 parenthesis-free regex calls, and keyword-only options with `include_module` last.
 It covers literal substrings, regex options,
@@ -38,7 +42,7 @@ printing through `format` and `ap!`. Private-type filters are covered in
 `private_types_spec.cr`.
 `owner_constants_spec.cr` checks class, module, struct, alias, and variable
 owner filters, bare generic declaration names, concrete and numeric generic
-arguments, exact matching, and empty groups. Private owner values returned
+arguments, exact matching, and empty results. Private owner values returned
 from another file are checked in `private_types_spec.cr`.
 `all_methods_spec.cr` covers owner grouping for class objects and instances,
 including namespaced generic types, overrides, mixins, and module exclusion.
