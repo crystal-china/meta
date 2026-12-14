@@ -1,4 +1,4 @@
-module Crystal::Meta
+module Meta
   # :nodoc:
   # Streams signature parts for plain text and formatter-specific rendering.
   # Break roles carry the original spaces; layout may replace them with newlines.

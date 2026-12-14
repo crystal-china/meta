@@ -23,7 +23,7 @@ Run `shards install`, then:
 require "meta"
 ```
 
-The loaded shard version is available as `Crystal::Meta::VERSION`, read from
+The loaded shard version is available as `Meta::VERSION`, read from
 `shard.yml` at compile time.
 
 An explicit require enables meta's extensions to `Object` and `Class`, and loads
@@ -107,7 +107,7 @@ Call `meta_help` to print all public reflection helpers, grouped by top-level,
 meta_help
 ```
 
-This private method in `Crystal::Meta::Kernel` is included at the top level and
+This private method in `Meta::Kernel` is included at the top level and
 callable without a receiver, including inside instance methods. It uses `ap!` to
 print signatures from meta's source metadata, so the list follows the loaded
 version without including standard-library or application methods. The `ap!`
@@ -123,7 +123,7 @@ Foo.methods
 # => {"Foo" => [def hello(name : String) : Nil]}
 ```
 
-Each method exposes `double_splat` and `block_arg` as optional `Crystal::Meta::Arg`
+Each method exposes `double_splat` and `block_arg` as optional `Meta::Arg`
 values, `accepts_block?` as a boolean, `visibility` as a symbol, and `free_vars`
 as an array of names from `forall`. Signatures include these details when printed.
 `Method#abstract?` distinguishes abstract declarations from concrete methods;
@@ -182,7 +182,7 @@ ap! method.with_source
 ap! Foo.all_methods.transform_values { |methods| methods.map(&.with_source) }
 ```
 
-`with_source` returns a `Crystal::Meta::MethodWithSource` display value; its
+`with_source` returns a `Meta::MethodWithSource` display value; its
 `method` getter exposes the original metadata. Its `to_s` and `inspect` remain
 plain text. Missing line numbers leave just the filename; missing or empty
 filenames leave just the signature. Colors follow the current awesome_print
@@ -265,18 +265,18 @@ generic class such as `Parent` preserves subclass templates such as `Child(T)`.
 Enumeration of file-private descendants remains unsupported: these queries must
 construct native class values, and private type names may not be visible there.
 
-`subclasses` and `all_subclasses` return `Crystal::Meta::Type` wrappers. Wrappers
+`subclasses` and `all_subclasses` return `Meta::Type` wrappers. Wrappers
 compare equal when they wrap the same class. Use `.type` to access the native
 class for explicit comparisons; comparing a wrapper directly with a class returns
 `false`.
 
 ```crystal
-wrapped = Crystal::Meta::Type.new(String)
+wrapped = Meta::Type.new(String)
 wrapped.type == String # => true
 ```
 
 `methods`, `class_methods`, and `all_methods` all return
-`Hash(String, Array(Crystal::Meta::AbstractMethod))`, grouped by the declaring
+`Hash(String, Array(Meta::AbstractMethod))`, grouped by the declaring
 class or module. `methods` includes only the receiver's own instance methods;
 `class_methods` includes only its own class methods. Both return a single group.
 `all_methods` also includes ancestor groups.
@@ -306,7 +306,7 @@ For example:
 
 ```crystal
 Foo.new.all_methods
-# => Hash(String, Array(Crystal::Meta::AbstractMethod))
+# => Hash(String, Array(Meta::AbstractMethod))
 ```
 
 `Foo.all_methods` queries instance methods, like `Foo.new.all_methods`, and uses

@@ -1,4 +1,4 @@
-module Crystal::Meta
+module Meta
   module AbstractType
   end
 

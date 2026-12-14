@@ -17,18 +17,18 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
   begin
     %entries = [
       {% for method in owner.methods %}
-        Crystal::Meta::Method.new(
+        Meta::Method.new(
           name: {{method.name.stringify}},
           args: [
             {% for arg in method.args %}
-              Crystal::Meta::Arg.new(
+              Meta::Arg.new(
                 name: {{arg.name.stringify}},
                 internal_name: {{arg.internal_name.stringify}},
                 restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
                 default_value: {{arg.default_value.is_a?(Nop) ? "nil".id : arg.default_value.stringify}},
               ),
             {% end %}
-          ] of Crystal::Meta::Arg,
+          ] of Meta::Arg,
           splat_index: {{method.splat_index}},
           return_type: {{method.return_type.is_a?(Nop) ? "nil".id : method.return_type.stringify}},
           {% for kind in [:double_splat, :block_arg] %}
@@ -37,7 +37,7 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
               {% if arg.is_a?(Nop) %}
                 nil,
               {% else %}
-                Crystal::Meta::Arg.new(
+                Meta::Arg.new(
                   name: {{arg.name.stringify}},
                   internal_name: {{arg.internal_name.stringify}},
                   restriction: {{arg.restriction.is_a?(Nop) ? "nil".id : arg.restriction.stringify}},
@@ -59,7 +59,7 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
           class_method: {{class_methods}},
         ),
       {% end %}
-    ] of Crystal::Meta::AbstractMethod
+    ] of Meta::AbstractMethod
     %entries
   end
 end
@@ -79,9 +79,9 @@ class Class
           {% type_name = type.name(generic_args: !unbound) %}
           # Only templates need their unbound type variables omitted.
           # The cast normalizes generic class values for the Type wrapper.
-          Crystal::Meta::Type.new({{type_name}}.as({{type_name}}.class)),
+          Meta::Type.new({{type_name}}.as({{type_name}}.class)),
         {% end %}
-      ] of Crystal::Meta::AbstractType
+      ] of Meta::AbstractType
     {% end %}
   end
 
@@ -110,7 +110,7 @@ class Class
   end
 
   def all_subclasses
-    all_subclasses = [] of Crystal::Meta::AbstractType
+    all_subclasses = [] of Meta::AbstractType
 
     subclasses.each do |subclass|
       all_subclasses << subclass
@@ -127,8 +127,8 @@ class Class
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
-  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    Crystal::Meta::MethodQuery.apply(
+  ) : Hash(String, Array(Meta::AbstractMethod))
+    Meta::MethodQuery.apply(
       {__meta_owner_name => __meta_build_methods(:instance)},
       name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
     )
@@ -141,8 +141,8 @@ class Class
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
-  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    Crystal::Meta::MethodQuery.apply(
+  ) : Hash(String, Array(Meta::AbstractMethod))
+    Meta::MethodQuery.apply(
       {__meta_owner_name => __meta_build_methods(:instance, class_methods: true)},
       name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
     )
@@ -157,8 +157,8 @@ class Object
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
-  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-    Crystal::Meta::MethodQuery.apply(
+  ) : Hash(String, Array(Meta::AbstractMethod))
+    Meta::MethodQuery.apply(
       {__meta_owner_name => __meta_build_methods(:instance)},
       name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
     )
@@ -171,7 +171,7 @@ class Object
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
-  ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
+  ) : Hash(String, Array(Meta::AbstractMethod))
     a = methods
 
     {% for ancestor, index in @type.ancestors %}
@@ -180,7 +180,7 @@ class Object
       end
     {% end %}
 
-    Crystal::Meta::MethodQuery.apply(
+    Meta::MethodQuery.apply(
       a, name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty)
   end
 
@@ -223,25 +223,25 @@ def methods(
   visibility : Symbol? = nil,
   sort : Bool = false,
   include_empty : Bool = true,
-) : Hash(String, Array(Crystal::Meta::AbstractMethod))
-  Crystal::Meta::MethodQuery.apply(
+) : Hash(String, Array(Meta::AbstractMethod))
+  Meta::MethodQuery.apply(
     {"Top-level" => __meta_build_methods},
     name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
   )
 end
 
-module Crystal::Meta::Kernel
+module Meta::Kernel
   # Lists this shard's public reflection helpers and its printer.
   private def meta_help : Nil
     helpers = ::methods(sort: true).merge(::Object.methods(sort: true)).merge(::Class.methods(sort: true)).transform_values do |entries|
       entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public && !entry.name.starts_with?("__meta_") }
-      entries.map { |entry| entry.as(Crystal::Meta::AbstractMethod | String) }
+      entries.map { |entry| entry.as(Meta::AbstractMethod | String) }
     end
-    helpers["awesome_print"] = ["macro ap!(*args, file = __FILE__, line = __LINE__, **options)"] of Crystal::Meta::AbstractMethod | String
+    helpers["awesome_print"] = ["macro ap!(*args, file = __FILE__, line = __LINE__, **options)"] of Meta::AbstractMethod | String
 
     ap! helpers
     nil
   end
 end
 
-include Crystal::Meta::Kernel
+include Meta::Kernel

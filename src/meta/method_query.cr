@@ -1,4 +1,4 @@
-module Crystal::Meta
+module Meta
   # :nodoc:
   module MethodQuery
     # Each query supplies fresh groups, so filtering and sorting can run in place.

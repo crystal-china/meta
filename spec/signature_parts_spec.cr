@@ -5,7 +5,7 @@ describe "Signature part assembly" do
   it "identifies reflected method syntax from metadata" do
     method = MetaSpecSignatureParts.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
     parts = [] of {Symbol, String}
-    Crystal::Meta::SignatureParts.each(method) { |kind, text| parts << {kind, text} }
+    Meta::SignatureParts.each(method) { |kind, text| parts << {kind, text} }
 
     parts.select { |kind, _| kind == :keyword }.map(&.[1]).should eq(["private", "abstract", "def", "forall"])
     parts.select { |kind, _| kind == :method_name }.map(&.[1]).should eq(["call"])
@@ -19,9 +19,9 @@ describe "Signature part assembly" do
   it "keeps type and default source fragments intact and separate from names" do
     restriction = "Hash(String,\n  Array(Int32 | Nil))"
     default_value = %("private :ready\\n")
-    arg = Crystal::Meta::Arg.new("external", "internal", restriction, default_value)
+    arg = Meta::Arg.new("external", "internal", restriction, default_value)
     parts = [] of {Symbol, String}
-    Crystal::Meta::SignatureParts.each(arg) { |kind, text| parts << {kind, text} }
+    Meta::SignatureParts.each(arg) { |kind, text| parts << {kind, text} }
 
     parts.select { |kind, _| kind == :argument_name }.map(&.[1]).should eq(["external", "internal"])
     parts.select { |kind, _| kind == :type_expression }.map(&.[1]).should eq([restriction])

@@ -1,11 +1,11 @@
 require "spec"
 require "../src/meta"
 
-private alias MetaSpecRecursivePrintValue = Crystal::Meta::AbstractMethod | Crystal::Meta::Arg | Crystal::Meta::AbstractType | Array(MetaSpecRecursivePrintValue)
+private alias MetaSpecRecursivePrintValue = Meta::AbstractMethod | Meta::Arg | Meta::AbstractType | Array(MetaSpecRecursivePrintValue)
 
 describe "Meta awesome_print integration" do
   it "formats type wrappers with the same text and colors as native classes" do
-    types = {Crystal::Meta::Type.new(String), Crystal::Meta::Type.new(Hash(String, Array(Int32)))}
+    types = {Meta::Type.new(String), Meta::Type.new(Hash(String, Array(Int32)))}
 
     types.each do |type|
       [false, true].each do |colors_enabled|
@@ -34,12 +34,12 @@ describe "Meta awesome_print integration" do
     type = MetaSpecAwesomePrint::Parent.subclasses.find { |entry| entry.name == "MetaSpecAwesomePrint::Child" }.not_nil!
     output = AwesomePrint.format(type, raw: true, colors_enabled: false)
 
-    output.should contain("Crystal::Meta::Type(")
+    output.should contain("Meta::Type(")
     output.should match(/@type\s*=\s*MetaSpecAwesomePrint::Child/)
   end
 
   it "uses the same type representation in format and ap!, including raw mode" do
-    type = Crystal::Meta::Type.new(String)
+    type = Meta::Type.new(String)
 
     [false, true].each do |raw|
       [false, true].each do |colors_enabled|
@@ -182,11 +182,11 @@ describe "Meta awesome_print integration" do
     method_output = AwesomePrint.format(method, raw: true, colors_enabled: false)
     arg_output = AwesomePrint.format(arg, raw: true, colors_enabled: false)
 
-    method_output.should contain("Crystal::Meta::Method")
+    method_output.should contain("Meta::Method")
     method_output.should match(/@name\s*=\s*"call"/)
     method_output.should contain("@args")
     method_output.should contain("@accepts_block")
-    arg_output.should contain("Crystal::Meta::Arg")
+    arg_output.should contain("Meta::Arg")
     arg_output.should match(/@name\s*=\s*"state"/)
     arg_output.should match(/@default_value\s*=\s*":ready"/)
   end
@@ -215,7 +215,7 @@ describe "Meta awesome_print integration" do
     method = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "call" }.not_nil!
     arg = MetaSpecAwesomePrint::Signatures.methods.values.first.find { |entry| entry.name == "generic" }.not_nil!.double_splat.not_nil!
     type = MetaSpecAwesomePrint::Parent.subclasses.find { |entry| entry.name == "MetaSpecAwesomePrint::Child" }.not_nil!
-    values = [method, arg, type] of Crystal::Meta::AbstractMethod | Crystal::Meta::Arg | Crystal::Meta::AbstractType
+    values = [method, arg, type] of Meta::AbstractMethod | Meta::Arg | Meta::AbstractType
 
     {values, {"metadata" => values}}.each do |value|
       [false, true].each do |raw|

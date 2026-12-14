@@ -24,7 +24,7 @@ describe "Method query groups" do
       {MetaSpecGroups::Variadic.methods, "MetaSpecGroups::Variadic"},
       {MetaSpecGroups::Variadic(Int32, String).methods, "MetaSpecGroups::Variadic(Int32, String)"},
     ].each do |groups, owner|
-      groups.should be_a(Hash(String, Array(Crystal::Meta::AbstractMethod)))
+      groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
       groups.keys.should eq([owner])
       groups[owner].should_not be_empty
       groups[owner].each { |method| method.owner.should eq(owner) }
@@ -38,7 +38,7 @@ describe "Method query groups" do
       groups.first.should eq(own.first)
       groups["MetaSpecGroups::Mixin"].map(&.name).should contain("mixed")
       groups["MetaSpecGroups::Parent"].map(&.name).should contain("inherited")
-      groups.each_value { |entries| entries.should be_a(Array(Crystal::Meta::AbstractMethod)) }
+      groups.each_value { |entries| entries.should be_a(Array(Meta::AbstractMethod)) }
     end
 
     own["MetaSpecGroups::Child"].map(&.name).should_not contain("mixed")
@@ -51,7 +51,7 @@ describe "Method query groups" do
   it "groups top-level declarations under a display label without assigning them a type owner" do
     groups = methods
 
-    groups.should be_a(Hash(String, Array(Crystal::Meta::AbstractMethod)))
+    groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
     groups.keys.should eq(["Top-level"])
     entry = groups["Top-level"].find { |method| method.name == "meta_spec_group_top" }.not_nil!
     entry.owner.should be_nil

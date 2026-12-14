@@ -1,3 +1,3 @@
-module Crystal::Meta
+module Meta
   VERSION = {{ `shards version "#{__DIR__}/.."`.chomp.stringify }}
 end

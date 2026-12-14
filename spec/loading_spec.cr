@@ -120,7 +120,7 @@ describe "Meta loading boundaries" do
     source = <<-CRYSTAL
       require "./checkout/src/meta"
       #{meta_spec_enabled_source}
-      ap! Crystal::Meta::Type.new(String), raw: true
+      ap! Meta::Type.new(String), raw: true
       CRYSTAL
     success, output = meta_spec_compile_loading(source, preloader: false, shared_link: true, default_search_path: true)
 
@@ -169,7 +169,7 @@ end
 
 private def meta_spec_disabled_source
   <<-CRYSTAL
-  {% if Object.has_method?(:methods) || String.class.has_method?(:constants) || Crystal.has_constant?("Meta") || @top_level.has_constant?("AwesomePrint") %}
+  {% if Object.has_method?(:methods) || String.class.has_method?(:constants) || @top_level.has_constant?("Meta") || @top_level.has_constant?("AwesomePrint") %}
     {% raise "meta leaked into a disabled compilation" %}
   {% end %}
   CRYSTAL
@@ -177,10 +177,10 @@ end
 
 private def meta_spec_enabled_source
   <<-CRYSTAL
-  {% unless Object.has_method?(:methods) && String.class.has_method?(:constants) && Crystal.has_constant?("Meta") %}
+  {% unless Object.has_method?(:methods) && String.class.has_method?(:constants) && @top_level.has_constant?("Meta") %}
     {% raise "meta was not loaded" %}
   {% end %}
-  {% unless Crystal::Meta.has_constant?("VERSION") %}
+  {% unless Meta.has_constant?("VERSION") %}
     {% raise "meta version was not loaded" %}
   {% end %}
   class MetaLoadingExample

@@ -138,7 +138,7 @@ describe "Method name ordering" do
   it "retains a typed empty owner group when sorting a module without methods" do
     groups = MetaSpecMethodOrdering::Empty.methods(sort: true)
 
-    groups.should be_a(Hash(String, Array(Crystal::Meta::AbstractMethod)))
+    groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
     groups.keys.should eq(["MetaSpecMethodOrdering::Empty"])
     groups["MetaSpecMethodOrdering::Empty"].should be_empty
   end

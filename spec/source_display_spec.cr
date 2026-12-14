@@ -60,7 +60,7 @@ describe "Method source display" do
       {"sample.cr", nil, " # sample.cr"},
       {"sample.cr", 7, " # sample.cr:7"},
     ].each do |filename, line, suffix|
-      method = Crystal::Meta::Method.new("call", [] of Crystal::Meta::Arg, nil, nil, filename: filename, line_number: line)
+      method = Meta::Method.new("call", [] of Meta::Arg, nil, nil, filename: filename, line_number: line)
       display = method.with_source
 
       display.to_s.should eq("def call()#{suffix}")

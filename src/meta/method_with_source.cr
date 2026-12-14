@@ -1,4 +1,4 @@
-module Crystal::Meta
+module Meta
   # An explicit display value that adds source metadata to a method signature.
   struct MethodWithSource
     getter method : Method

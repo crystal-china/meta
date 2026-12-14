@@ -1,4 +1,4 @@
-module Crystal::Meta
+module Meta
   # :nodoc:
   class SignatureFormatter < AwesomePrint::Formatters::BaseFormatter
     def format(value : Method | Arg | MethodWithSource) : String
@@ -78,7 +78,7 @@ module Crystal::Meta
   end
 end
 
-struct Crystal::Meta::Type(T)
+struct Meta::Type(T)
   # Dispatch on the concrete wrapper before StructFormatter reflects its fields.
   def __meta_awesome_print(inspector : AwesomePrint::Inspector) : String
     if inspector.raw
@@ -90,31 +90,31 @@ struct Crystal::Meta::Type(T)
 end
 
 class AwesomePrint::Formatter
-  def format(value : Crystal::Meta::MethodWithSource) : String
+  def format(value : Meta::MethodWithSource) : String
     if inspector.raw
       format(value.method)
     else
-      Crystal::Meta::SignatureFormatter.new(inspector).format(value)
+      Meta::SignatureFormatter.new(inspector).format(value)
     end
   end
 
-  def format(value : Crystal::Meta::Method) : String
+  def format(value : Meta::Method) : String
     if inspector.raw
       AwesomePrint::Formatters::StructFormatter.new(value, inspector).format
     else
-      Crystal::Meta::SignatureFormatter.new(inspector).format(value)
+      Meta::SignatureFormatter.new(inspector).format(value)
     end
   end
 
-  def format(value : Crystal::Meta::Arg) : String
+  def format(value : Meta::Arg) : String
     if inspector.raw
       AwesomePrint::Formatters::StructFormatter.new(value, inspector).format
     else
-      Crystal::Meta::SignatureFormatter.new(inspector).format(value)
+      Meta::SignatureFormatter.new(inspector).format(value)
     end
   end
 
-  def format(value : Crystal::Meta::Type) : String
+  def format(value : Meta::Type) : String
     value.__meta_awesome_print(inspector)
   end
 end

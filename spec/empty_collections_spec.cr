@@ -25,7 +25,7 @@ describe "Empty metadata collections" do
 
   it "retains a typed empty owner group for a module without definitions" do
     [MetaSpecEmptyMetadata.methods, MetaSpecEmptyMetadata.class_methods, MetaSpecEmptyMetadata.all_methods].each do |groups|
-      groups.should be_a(Hash(String, Array(Crystal::Meta::AbstractMethod)))
+      groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
       groups.keys.should eq(["MetaSpecEmptyMetadata"])
       groups["MetaSpecEmptyMetadata"].should be_empty
     end
