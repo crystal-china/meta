@@ -23,6 +23,8 @@ The loaded shard version is available as `Meta::VERSION`, read from
 
 An explicit require enables meta's extensions to `Object` and `Class`, and loads
 the `awesome_print` dependency so `ap!` is available.
+Meta requires awesome_print 0.4.2 or later for its union collection and recursive
+hash fixes, including when those containers hold reflected methods.
 Meta is for development only: loading it with `--release` raises a compile-time
 error, even when no reflection helper is called. This also applies to direct
 file inclusion and builds that enable debug symbols alongside `--release`.

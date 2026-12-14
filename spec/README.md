@@ -28,6 +28,9 @@ module, struct, generic, and top-level queries, plus grouped printing through
 owners, standard-library pretty printing, source-decorated and mixed method
 arrays, colors, raw fields, nested containers, streamed output, and unchanged
 ordinary/union array rendering. The source-map shorthand is exercised directly.
+It also checks the awesome_print 0.4.2 fixes with real method/source arrays in
+union hashes, recursive hash aliases, and hash keys that temporarily disable
+multiline mode. Assertions avoid full layout and source-path snapshots.
 Generic declaration names omit their placeholder parameters, while concrete,
 numeric and variadic arguments remain visible. Group names and method owners
 are checked together, including private generic declarations and symbolic

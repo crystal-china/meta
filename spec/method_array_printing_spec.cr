@@ -1,6 +1,8 @@
 require "spec"
 require "../src/meta"
 
+private alias MetaSpecRecursiveMethodHashValue = Array(Meta::AbstractMethod) | Array(Meta::MethodWithSource) | Hash(String, MetaSpecRecursiveMethodHashValue)
+
 describe "Method array printing" do
   it "keeps same-name declarations in a flat array with their owners" do
     entries = MetaSpecArrayPrinting::Child.all_methods(/^shared$/)
@@ -50,6 +52,60 @@ describe "Method array printing" do
     entries = MetaSpecArrayPrinting::Child.all_methods(/^shared$/)
     meta_spec_check_array_output(entries)
     meta_spec_check_array_output(entries.map(&.with_source))
+  end
+
+  it "prints union hashes containing methods or source displays" do
+    entries = MetaSpecArrayPrinting::Child.methods(/^shared$/)
+    values = [{"methods" => entries}, {"methods" => entries.map(&.with_source)}]
+    values.each do |value|
+      [false, true].each do |raw|
+        inspector = AwesomePrint::Inspector.new(raw: raw, colors_enabled: false, width: nil)
+        output = AwesomePrint.format(value, inspector)
+        output.should contain(entries.first.owner.not_nil!.inspect)
+        output.should contain(raw ? "@args" : entries.first.to_s)
+        stream = IO::Memory.new
+        inspector.write_awesome(stream, value)
+        stream.to_s.should eq(output)
+      end
+    end
+  end
+
+  it "preserves recursive hash aliases containing real method arrays" do
+    entries = MetaSpecArrayPrinting::Child.methods(/^shared$/)
+    values = {} of String => MetaSpecRecursiveMethodHashValue
+    values["methods"] = entries
+    values["source"] = entries.map(&.with_source)
+    values["self"] = values
+    inspector = AwesomePrint::Inspector.new(colors_enabled: false, width: nil)
+
+    output = AwesomePrint.format(values, inspector)
+    output.should contain(%("self" => {...}))
+    output.should contain(entries.first.owner.not_nil!.inspect)
+    output.should contain(entries.first.to_s)
+    stream = IO::Memory.new
+    inspector.write_awesome(stream, values)
+    stream.to_s.should eq(output)
+    AwesomePrint.format(values, inspector).should eq(output)
+  end
+
+  it "restores multiline mode after formatting a method array as a hash key" do
+    entries = MetaSpecArrayPrinting::Child.methods(/^shared$/)
+    key = entries.map(&.with_source)
+    values = {key => entries}
+    inspector = AwesomePrint::Inspector.new(colors_enabled: false, width: nil)
+
+    output = AwesomePrint.format(values, inspector)
+    key_text = AwesomePrint.format(key, colors_enabled: false, width: nil, multiline: false)
+    output.should contain("#{key_text} =>")
+    output.should contain(entries.first.to_s)
+    output.should contain(entries.first.owner.not_nil!.inspect)
+    inspector.multiline.should be_true
+    inspector.current_indentation.should eq(0)
+    inspector.current_column.should eq(0)
+    stream = IO::Memory.new
+    inspector.write_awesome(stream, values)
+    stream.to_s.should eq(output)
+    inspector.multiline.should be_true
   end
 
   it "prints the source-map shorthand while returning the original mapped array" do
