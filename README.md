@@ -198,7 +198,7 @@ Method entries expose these getters:
 | `args` | Array of `Meta::Arg`. |
 | `splat_index` | Zero-based position of `*` in `args`, or `nil`. |
 | `double_splat` | `**` argument as `Meta::Arg`, or `nil`. |
-| `block_arg` | Named `&block` argument as `Meta::Arg`, or `nil`. |
+| `block_arg` | Block argument as `Meta::Arg` (may be unnamed), or `nil`. |
 | `accepts_block?` | Also detects methods accepting blocks through `yield`. |
 | `return_type` | Declared return type expression, or `nil` if unannotated. |
 | `visibility` | `:public`, `:protected`, or `:private`. |

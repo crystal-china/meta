@@ -18,6 +18,8 @@ The regression tests for the six fixes are:
 | Root termination and concrete generic superclass chains | [superclasses_spec.cr](superclasses_spec.cr) |
 | Symmetric equality and consistent Set/Hash keys | [type_equality_spec.cr](type_equality_spec.cr) |
 
+`method_signatures_spec.cr` checks yield, untyped `&`, named
+blocks, and typed unnamed blocks, including their metadata and printed signatures.
 `method_groups_spec.cr` checks ordinary Array return values for instance, class,
 module, struct, generic, and top-level queries, plus grouped printing through
 `format` and `ap!`, including raw output. Empty arrays are checked in

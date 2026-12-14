@@ -57,13 +57,36 @@ describe "Method signatures" do
     end
   end
 
-  it "reports block support for methods with yield or an unnamed block" do
+  it "reports block support for methods with yield or an untyped unnamed block" do
     ["yielding", "unnamed"].each do |name|
       method = MetaSpecSignatures.methods.find { |method| method.name == name }.not_nil!
 
       method.accepts_block?.should be_true
       method.block_arg.should be_nil
       method.to_s.should eq("def #{name}(&)")
+    end
+  end
+
+  it "preserves typed unnamed blocks through every method query" do
+    [
+      {MetaSpecSignatures.methods("typed_unnamed").first, "typed_unnamed"},
+      {MetaSpecSignatures.new.methods("typed_unnamed").first, "typed_unnamed"},
+      {MetaSpecSignatures.class_methods("typed_unnamed").first, "typed_unnamed"},
+      {MetaSpecSignatures.all_methods("typed_unnamed", owner: MetaSpecSignatures).first, "typed_unnamed"},
+      {methods(/^meta_spec_typed_unnamed$/).first, "meta_spec_typed_unnamed"},
+    ].each do |method, name|
+      method.accepts_block?.should be_true
+      method.args.should be_empty
+      block_arg = method.block_arg.not_nil!
+      block_arg.name.should eq("")
+      block_arg.internal_name.should eq("")
+      block_arg.restriction.should eq("(Int32 -> String)")
+      block_arg.default_value.should be_nil
+      method.to_s.should eq("def #{name}(& : (Int32 -> String))")
+      method.inspect.should eq(method.to_s)
+      [false, true].each do |colors|
+        AwesomePrint.format(method, colors_enabled: colors, width: nil).gsub(/\e\[[\d;]*m/, "").should eq(method.to_s)
+      end
     end
   end
 
@@ -161,6 +184,14 @@ class MetaSpecSignatures
     yield 1
   end
 
+  def typed_unnamed(& : Int32 -> String)
+    yield 1
+  end
+
+  def self.typed_unnamed(& : Int32 -> String)
+    yield 1
+  end
+
   private def hidden
   end
 
@@ -214,6 +245,10 @@ end
 
 def meta_spec_call(first : T, *rest : U, flag = false, **options, &block : (T -> U)) : U forall T, U
   block.call(first)
+end
+
+def meta_spec_typed_unnamed(& : Int32 -> String)
+  yield 1
 end
 
 def meta_spec_overloaded(value : String) : String

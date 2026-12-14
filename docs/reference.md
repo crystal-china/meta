@@ -142,8 +142,11 @@ as an array of names from `forall`. Signatures include these details when printe
 `Method#abstract?` distinguishes abstract declarations from concrete methods;
 abstract signatures retain the `abstract def` prefix, including private and
 protected visibility. Manually constructed methods default to `abstract: false`.
-When a method accepts a block without a named block argument, `accepts_block?`
-is `true` and `block_arg` is `nil`; its printed signature shows `&`.
+With `yield` and no explicit block argument, or an untyped bare `&`,
+`accepts_block?` is `true` and `block_arg` is `nil`; the printed signature shows `&`.
+A typed unnamed block, such as `& : Int32 -> String`, retains a `block_arg`
+whose `name` and `internal_name` are empty strings and whose `restriction`
+contains the declared type expression. `accepts_block?` is also `true`.
 
 `Arg#restriction` and `Method#return_type` contain the type expressions written
 in the declaration, as strings. An omitted annotation produces `nil`, even when
