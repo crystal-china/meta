@@ -97,7 +97,7 @@ describe "Method query filters" do
       {MetaSpecFiltering::Mixin.methods(name: "filter_mixed", visibility: :public), "MetaSpecFiltering::Mixin", "filter_mixed"},
       {MetaSpecFiltering::Value.methods(name: "filter_value", visibility: :public), "MetaSpecFiltering::Value", "filter_value"},
       {MetaSpecFiltering::Generic(Int32).methods(name: "filter_echo", owner: "MetaSpecFiltering::Generic(Int32)"), "MetaSpecFiltering::Generic(Int32)", "filter_echo"},
-      {MetaSpecFiltering::Generic.methods(name: "filter_echo", owner: "MetaSpecFiltering::Generic(T)"), "MetaSpecFiltering::Generic(T)", "filter_echo"},
+      {MetaSpecFiltering::Generic.methods(name: "filter_echo", owner: "MetaSpecFiltering::Generic"), "MetaSpecFiltering::Generic", "filter_echo"},
       {MetaSpecFiltering::Generic(Int32).class_methods(name: "filter_build", owner: /Generic\(Int32\)$/), "MetaSpecFiltering::Generic(Int32)", "filter_build"},
     ].each do |groups, owner, name|
       groups.keys.should eq([owner])

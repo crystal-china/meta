@@ -12,8 +12,17 @@ describe "Method query groups" do
       {MetaSpecGroups::Value.methods, "MetaSpecGroups::Value"},
       {MetaSpecGroups::Generic(Int32).methods, "MetaSpecGroups::Generic(Int32)"},
       {MetaSpecGroups::Generic(Int32).class_methods, "MetaSpecGroups::Generic(Int32)"},
-      {MetaSpecGroups::Generic.methods, "MetaSpecGroups::Generic(T)"},
-      {MetaSpecGroups::Generic.class_methods, "MetaSpecGroups::Generic(T)"},
+      {MetaSpecGroups::Generic.methods, "MetaSpecGroups::Generic"},
+      {MetaSpecGroups::Generic.class_methods, "MetaSpecGroups::Generic"},
+      {MetaSpecGroups::GenericMixin.methods, "MetaSpecGroups::GenericMixin"},
+      {MetaSpecGroups::GenericMixin.class_methods, "MetaSpecGroups::GenericMixin"},
+      {MetaSpecGroups::GenericMixin(Int32).methods, "MetaSpecGroups::GenericMixin(Int32)"},
+      {MetaSpecGroups::GenericValue.methods, "MetaSpecGroups::GenericValue"},
+      {MetaSpecGroups::GenericValue(Int32).methods, "MetaSpecGroups::GenericValue(Int32)"},
+      {MetaSpecGroups::Sized.methods, "MetaSpecGroups::Sized"},
+      {MetaSpecGroups::Sized(Int32, 3).methods, "MetaSpecGroups::Sized(Int32, 3)"},
+      {MetaSpecGroups::Variadic.methods, "MetaSpecGroups::Variadic"},
+      {MetaSpecGroups::Variadic(Int32, String).methods, "MetaSpecGroups::Variadic(Int32, String)"},
     ].each do |groups, owner|
       groups.should be_a(Hash(String, Array(Crystal::Meta::AbstractMethod)))
       groups.keys.should eq([owner])
@@ -115,6 +124,29 @@ module MetaSpecGroups
     end
 
     def self.build
+    end
+  end
+
+  module GenericMixin(T)
+    def mixed(value : T)
+    end
+
+    def self.build
+    end
+  end
+
+  struct GenericValue(T)
+    def local(value : T)
+    end
+  end
+
+  class Sized(T, N)
+    def local(value : T)
+    end
+  end
+
+  class Variadic(*T)
+    def local
     end
   end
 end

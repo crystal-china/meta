@@ -38,7 +38,7 @@ describe "Class method metadata" do
     [
       {MetaSpecClassMethodFlags::Generic(Int32).class_methods.values.first, "MetaSpecClassMethodFlags::Generic(Int32)"},
       {MetaSpecClassMethodFlags::Generic(String).class_methods.values.first, "MetaSpecClassMethodFlags::Generic(String)"},
-      {MetaSpecClassMethodFlags::Generic.class_methods.values.first, "MetaSpecClassMethodFlags::Generic(T)"},
+      {MetaSpecClassMethodFlags::Generic.class_methods.values.first, "MetaSpecClassMethodFlags::Generic"},
     ].each do |methods, owner|
       method = methods.find { |entry| entry.name == "call" }.not_nil!
 

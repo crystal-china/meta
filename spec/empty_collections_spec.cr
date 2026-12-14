@@ -30,7 +30,19 @@ describe "Empty metadata collections" do
       groups["MetaSpecEmptyMetadata"].should be_empty
     end
   end
+
+  it "retains the bare name of an empty generic declaration" do
+    [MetaSpecEmptyGeneric.methods, MetaSpecEmptyGeneric.class_methods, MetaSpecEmptyGeneric.all_methods].each do |groups|
+      groups.keys.should eq(["MetaSpecEmptyGeneric"])
+      groups["MetaSpecEmptyGeneric"].should be_empty
+    end
+    MetaSpecEmptyGeneric.methods(owner: "MetaSpecEmptyGeneric").keys.should eq(["MetaSpecEmptyGeneric"])
+    MetaSpecEmptyGeneric.methods(owner: "MetaSpecEmptyGeneric", include_empty: false).should be_empty
+  end
 end
 
 module MetaSpecEmptyMetadata
+end
+
+module MetaSpecEmptyGeneric(T)
 end

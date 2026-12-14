@@ -22,6 +22,10 @@ The regression tests for the six fixes are:
 class, module, struct, generic, and top-level queries, plus direct grouped
 printing through `format` and `ap!`, including raw output. Empty groups are
 checked in `empty_collections_spec.cr` and `method_ordering_spec.cr`.
+Generic declaration names omit their placeholder parameters, while concrete,
+numeric and variadic arguments remain visible. Group names and method owners
+are checked together, including private generic declarations and symbolic
+ancestor arguments. Method annotations continue to retain declared parameters.
 `method_filters_spec.cr` checks the shared name, owner, visibility and empty-group
 options through every entry point. It covers literal substrings, regex options,
 combined conditions, generic and top-level groups, module exclusion, retained

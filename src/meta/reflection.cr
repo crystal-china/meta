@@ -1,8 +1,18 @@
-# A file-private macro keeps @type in the calling method's scope.
+# File-private macros keep @type in the calling method's scope.
+private macro __meta_owner_name(type = :instance, ancestor_index = nil)
+  {% if type %}
+    {% owner = type == :instance ? @type : type.resolve %}
+    {% owner = owner.ancestors[ancestor_index] if ancestor_index %}
+    {% template = owner.type_vars.any? { |var| var.is_a?(MacroId) } %}
+    {{template ? owner.name(generic_args: false).stringify : owner.stringify}}
+  {% else %}
+    nil
+  {% end %}
+end
+
 private macro __meta_build_methods(type = nil, class_methods = false, ancestor_index = nil)
   {% owner = type == :instance ? @type : type ? type.resolve : @top_level %}
   {% owner = owner.ancestors[ancestor_index] if ancestor_index %}
-  {% owner_name = type ? owner.stringify : nil %}
   {% owner = owner.class if class_methods %}
   begin
     %entries = [
@@ -45,7 +55,7 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
           filename: {{method.filename}},
           line_number: {{method.line_number}},
           abstract: {{method.abstract?}},
-          owner: {{owner_name}},
+          owner: __meta_owner_name({{type}}, {{ancestor_index}}),
           class_method: {{class_methods}},
         ),
       {% end %}
@@ -113,7 +123,7 @@ class Class
     include_empty : Bool = true,
   ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
     Crystal::Meta::MethodQuery.apply(
-      { {{@type.stringify}} => __meta_build_methods(:instance) },
+      {__meta_owner_name => __meta_build_methods(:instance)},
       name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
     )
   end
@@ -127,7 +137,7 @@ class Class
     include_empty : Bool = true,
   ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
     Crystal::Meta::MethodQuery.apply(
-      { {{@type.stringify}} => __meta_build_methods(:instance, class_methods: true) },
+      {__meta_owner_name => __meta_build_methods(:instance, class_methods: true)},
       name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
     )
   end
@@ -143,7 +153,7 @@ class Object
     include_empty : Bool = true,
   ) : Hash(String, Array(Crystal::Meta::AbstractMethod))
     Crystal::Meta::MethodQuery.apply(
-      { {{@type.stringify}} => __meta_build_methods(:instance) },
+      {__meta_owner_name => __meta_build_methods(:instance)},
       name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
     )
   end
@@ -160,7 +170,7 @@ class Object
 
     {% for ancestor, index in @type.ancestors %}
       if include_module || {{!ancestor.module?}}
-        a[{{ancestor.stringify}}] = __meta_build_methods(:instance, ancestor_index: {{index}})
+        a[__meta_owner_name(:instance, {{index}})] = __meta_build_methods(:instance, ancestor_index: {{index}})
       end
     {% end %}
 

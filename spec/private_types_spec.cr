@@ -32,6 +32,16 @@ describe "File-private type metadata" do
     method.owner.should eq("MetaSpecPrivateGeneric(MetaSpecPrivatePayload)")
   end
 
+  it "uses bare private generic template names without resolving public constants" do
+    owner = "MetaSpecPrivateGeneric"
+    [MetaSpecPrivateFixture.generic_template.methods, MetaSpecPrivateFixture.generic_template.all_methods(owner: owner)].each do |groups|
+      groups.keys.should eq([owner])
+      entry = groups[owner].find { |method| method.name == "generic_method" }.not_nil!
+      entry.owner.should eq(owner)
+      entry.args.first.restriction.should eq("T")
+    end
+  end
+
   it "groups private ancestors and mixins without naming their constants in generated code" do
     groups = MetaSpecPrivateFixture.instance.all_methods
 

@@ -42,10 +42,28 @@ describe "Method owner metadata" do
     MetaSpecMethodOwners::Generic(Int32).class_methods.values.first.find { |method| method.name == "class_echo" }.not_nil!.owner.should eq("MetaSpecMethodOwners::Generic(Int32)")
   end
 
-  it "keeps type variable names when querying a generic template" do
+  it "omits template parameters from owners while preserving declared annotations" do
     method = MetaSpecMethodOwners::Generic.methods.values.first.find { |entry| entry.name == "echo" }.not_nil!
 
-    method.owner.should eq("MetaSpecMethodOwners::Generic(T)")
+    method.owner.should eq("MetaSpecMethodOwners::Generic")
+    method.args.first.restriction.should eq("T")
+    method.return_type.should eq("T")
+  end
+
+  it "uses the same bare template name in direct, class and ancestor-group queries" do
+    owner = "MetaSpecMethodOwners::Generic"
+    [MetaSpecMethodOwners::Generic.methods, MetaSpecMethodOwners::Generic.class_methods].each do |groups|
+      groups.keys.should eq([owner])
+      groups[owner].each { |method| method.owner.should eq(owner) }
+    end
+
+    groups = MetaSpecMethodOwners::Generic.all_methods
+    groups.keys.first.should eq(owner)
+    groups["MetaSpecMethodOwners::GenericParent(Array(T))"].map(&.name).should contain("generic_inherited")
+    groups["MetaSpecMethodOwners::GenericMixin(T)"].map(&.name).should contain("generic_mixed")
+    groups.each do |declaring_owner, entries|
+      entries.each { |method| method.owner.should eq(declaring_owner) }
+    end
   end
 
   it "returns nil for top-level declarations" do

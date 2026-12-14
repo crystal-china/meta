@@ -60,6 +60,10 @@ module MetaSpecPrivateFixture
     MetaSpecPrivateGeneric(MetaSpecPrivatePayload)
   end
 
+  def self.generic_template
+    MetaSpecPrivateGeneric
+  end
+
   def self.value
     MetaSpecPrivateStruct.new
   end

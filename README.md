@@ -187,7 +187,11 @@ configuration, and `raw: true` expands the original method's fields.
 
 `Method#owner : String?` identifies the declaring class or module by name and
 matches its class or module group in every method query. It preserves generic
-arguments, such as `"TypedExample(Int32)"`; a generic template retains its parameter names.
+arguments on concrete types, such as `"TypedExample(Int32)"`. An uninstantiated
+generic declaration uses its bare name, such as `"TypedExample"`, for both the
+group and owner. Declared method annotations still retain parameter names such
+as `T`, and explicitly supplied ancestor arguments such as `Array(T)` remain
+visible.
 Class methods use the containing type name, such as `"Foo"`, without a `.class`
 suffix. Top-level methods have no owner (`nil`). Manually constructed methods
 also default to `owner: nil`, and can supply an owner explicitly. The owner is
@@ -274,6 +278,14 @@ class or module. `methods` includes only the receiver's own instance methods;
 `class_methods` includes only its own class methods. Both return a single group.
 `all_methods` also includes ancestor groups.
 
+Uninstantiated generic declarations use their bare names; concrete arguments
+remain visible:
+
+```crystal
+TypedExample.methods.keys        # => ["TypedExample"]
+TypedExample(Int32).methods.keys # => ["TypedExample(Int32)"]
+```
+
 Empty results retain their owner group, such as `{"Foo" => []}`. Top-level
 `methods` uses the display label `"Top-level"`; those method records still have
 `owner: nil`.
@@ -328,7 +340,7 @@ ap! Foo.all_methods(name: /hello|goodbye/, include_empty: false)
 | --- | --- |
 | `name: "text"` | Method name contains this literal substring, case-sensitive. |
 | `name: /pattern/` | Method name matches the regex, preserving its options such as `/i`. |
-| `owner: "TypeName"` | Exact declaring class or module group name, including generic arguments. |
+| `owner: "TypeName"` | Exact declaring class or module group name, including concrete generic arguments. |
 | `owner: /pattern/` | Class or module group name matches the regex. |
 | `visibility: :public` | Only methods with this visibility: `:public`, `:protected`, or `:private`. |
 | `include_empty: false` | Hide groups with no matching methods. Defaults to `true`. |
