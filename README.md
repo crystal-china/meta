@@ -60,16 +60,50 @@ meta for that command. Release builds ALWAYS SKIP preloading meta.
 
 Call `meta_help` to list the available helpers.
 
-Print any result with `ap!`. 
+You can print results using `ap!` or the standard library's `pp!`.
 
 ```crystal
 class Foo
-  def hello(name : String = "world") : Nil
-  end
+  def foo; end
 end
 
-ap! Foo.methods
-# {"Foo" => [def hello(name : String = "world") : Nil]}
+module Baz
+  def baz; end
+  def self.hello;  end
+end
+
+class Bar < Foo
+  include Baz
+  def bar; end
+end
+
+ap! Baz.class_methods
+pp! Bar.methods
+ap! Bar.all_methods /pretty/
+```
+
+```
+1.cr:15  Baz.class_methods  (Hash(String, Array(Meta::AbstractMethod)))
+{
+    "Baz.class" => [
+        [0] def hello()
+    ]
+}
+Bar.methods # => {"Bar" => [def bar()]}
+1.cr:17  Bar.all_methods(/pretty/)  (Hash(String, Array(Meta::AbstractMethod)))
+{
+                           "Bar" => [],
+                           "Baz" => [],
+                           "Foo" => [],
+                     "Reference" => [
+        [0] def pretty_print(pp) : Nil
+    ],
+                        "Object" => [
+        [0] def pretty_print(pp : PrettyPrint) : Nil,
+        [1] def pretty_inspect(width = 79, newline = "\n", indent = 0) : String
+    ],
+    "Colorize::ObjectExtensions" => []
+}
 ```
 
 | Call | Result |
