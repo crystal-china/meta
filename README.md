@@ -54,11 +54,13 @@ crmeta crystal run app.cr
 ```
 
 No `require "meta"` or application dependency entry is needed. `crmeta` only enables
-meta for that command. Release builds skip preloading meta.
+meta for that command. Release builds ALWAYS SKIP preloading meta.
 
 ## Methods
 
-Print any result with `ap!`. Call `meta_help` to list the available helpers.
+Call `meta_help` to list the available helpers.
+
+Print any result with `ap!`. 
 
 ```crystal
 class Foo
