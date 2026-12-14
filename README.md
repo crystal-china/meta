@@ -5,7 +5,7 @@ Explore Crystal methods and types while developing, with readable output from
 
 ## Setup
 
-### 0. Add a shared directory to CRYSTAL_PATH
+### 1. Add a shared directory to CRYSTAL_PATH
 
 ```bash
 mkdir -p "$HOME/crystal/lib"
@@ -17,7 +17,7 @@ Add to `~/.bashrc`:
 export CRYSTAL_PATH="$(crystal env CRYSTAL_PATH):$HOME/crystal/lib"
 ```
 
-### 1. Clone meta
+### 2. Clone meta
 
 ```bash
 cd "$HOME/crystal/lib"
@@ -25,13 +25,13 @@ git clone https://github.com/crystal-china/meta.git
 cd meta
 ```
 
-### 2. Install dependencies
+### 3. Install dependencies
 
 ```bash
 shards install
 ```
 
-### 3. Add crmeta to ~/.bashrc
+### 4. Add crmeta to ~/.bashrc
 
 ```bash
 function crmeta () (
@@ -43,7 +43,7 @@ function crmeta () (
 
 Open a new terminal to load both settings.
 
-### 4. Use it
+### 5. Use it
 
 From your application's directory:
 
