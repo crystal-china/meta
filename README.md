@@ -332,6 +332,7 @@ All method queries accept the same filters:
 ```crystal
 ap! Foo.methods(name: "hello")
 ap! Foo.class_methods(name: /^build/, visibility: :public)
+ap! Foo.methods(owner: Foo, name: "hello")
 ap! Foo.all_methods(name: /^to_/, owner: /Enumerable/, sort: true)
 ap! Foo.all_methods(name: /hello|goodbye/, include_empty: false)
 ```
@@ -340,6 +341,7 @@ ap! Foo.all_methods(name: /hello|goodbye/, include_empty: false)
 | --- | --- |
 | `name: "text"` | Method name contains this literal substring, case-sensitive. |
 | `name: /pattern/` | Method name matches the regex, preserving its options such as `/i`. |
+| `owner: TypeName` | Exact group for a class or module constant, using its meta display name. |
 | `owner: "TypeName"` | Exact declaring class or module group name, including concrete generic arguments. |
 | `owner: /pattern/` | Class or module group name matches the regex. |
 | `visibility: :public` | Only methods with this visibility: `:public`, `:protected`, or `:private`. |
@@ -350,6 +352,22 @@ filters combine with AND. Name matching does not search argument names, type
 expressions, defaults, or the rest of the signature. Use regex alternatives,
 such as `/hello|goodbye/`, to match either name. Filter values can be runtime
 variables.
+
+Class and module constants, aliases, and variables holding these values are
+accepted as owners. Generic declarations use their bare names, and concrete
+types retain their arguments:
+
+```crystal
+TypedExample.methods(owner: TypedExample).keys
+# => ["TypedExample"]
+TypedExample(Int32).methods(owner: TypedExample(Int32)).keys
+# => ["TypedExample(Int32)"]
+TypedExample(Int32).methods(owner: TypedExample).empty? # => true
+```
+
+A bare generic constant selects the declaration group; it does not select all
+specializations. Use an owner regex such as `/^TypedExample\(/` to select
+specializations by name.
 
 Filtering preserves owner order and retains all matching overloads. `sort: true`
 sorts the remaining methods within each group. The same options work on instance
@@ -381,6 +399,7 @@ class Bar < Foo
 end
 
 ap! Bar.new.all_methods
+ap! Bar.new.all_methods(owner: Baz) # Only the included module's methods.
 ```
 
 ![output.png](output.png)

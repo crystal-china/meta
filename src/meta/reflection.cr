@@ -65,6 +65,12 @@ private macro __meta_build_methods(type = nil, class_methods = false, ancestor_i
 end
 
 class Class
+  # :nodoc:
+  # Keep the concrete receiver scope for generic declaration names.
+  def __meta_query_owner_name : String
+    __meta_owner_name
+  end
+
   def subclasses
     {% begin %}
       [
@@ -117,7 +123,7 @@ class Class
   def methods(
     *,
     name : String | Regex | Nil = nil,
-    owner : String | Regex | Nil = nil,
+    owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
@@ -131,7 +137,7 @@ class Class
   def class_methods(
     *,
     name : String | Regex | Nil = nil,
-    owner : String | Regex | Nil = nil,
+    owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
@@ -147,7 +153,7 @@ class Object
   def methods(
     *,
     name : String | Regex | Nil = nil,
-    owner : String | Regex | Nil = nil,
+    owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
@@ -161,7 +167,7 @@ class Object
   def all_methods(
     include_module : Bool = true, *,
     name : String | Regex | Nil = nil,
-    owner : String | Regex | Nil = nil,
+    owner : String | Regex | Class | Nil = nil,
     visibility : Symbol? = nil,
     sort : Bool = false,
     include_empty : Bool = true,
@@ -213,7 +219,7 @@ end
 def methods(
   *,
   name : String | Regex | Nil = nil,
-  owner : String | Regex | Nil = nil,
+  owner : String | Regex | Class | Nil = nil,
   visibility : Symbol? = nil,
   sort : Bool = false,
   include_empty : Bool = true,
@@ -228,7 +234,7 @@ module Crystal::Meta::Kernel
   # Lists this shard's public reflection helpers and its printer.
   private def meta_help : Nil
     helpers = ::methods(sort: true).merge(::Object.methods(sort: true)).merge(::Class.methods(sort: true)).transform_values do |entries|
-      entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public }
+      entries = entries.select { |entry| entry.filename == __FILE__ && entry.visibility == :public && !entry.name.starts_with?("__meta_") }
       entries.map { |entry| entry.as(Crystal::Meta::AbstractMethod | String) }
     end
     helpers["awesome_print"] = ["macro ap!(*args, file = __FILE__, line = __LINE__, **options)"] of Crystal::Meta::AbstractMethod | String

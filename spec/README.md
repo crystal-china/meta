@@ -32,6 +32,10 @@ combined conditions, generic and top-level groups, module exclusion, retained
 overloads, stable ordering, independent query results, and filtered source/raw
 printing through `format` and `ap!`. Private-type filters are covered in
 `private_types_spec.cr`.
+`owner_constants_spec.cr` checks class, module, struct, alias, and variable
+owner filters, bare generic declaration names, concrete and numeric generic
+arguments, exact matching, and empty groups. Private owner values returned
+from another file are checked in `private_types_spec.cr`.
 `all_methods_spec.cr` covers owner grouping for class objects and instances,
 including namespaced generic types, overrides, mixins, and module exclusion.
 Comparable regressions cover the historical Number, String, Array, Tuple, and

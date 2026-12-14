@@ -28,6 +28,7 @@ describe "Meta help" do
     output.should_not contain("meta_spec_help_unrelated")
     output.should_not contain("meta_help")
     output.should_not contain("build_methods")
+    output.should_not contain("__meta_query_owner_name")
   end
 
   it "explicitly lists the ap! macro from awesome_print" do
