@@ -87,7 +87,8 @@ module Meta
     end
 
     def self.each(arg : Arg, &)
-      yield :argument_name, arg.name
+      name = arg.internal_name == arg.name ? arg.name : ::Symbol.quote_for_named_argument(arg.name)
+      yield :argument_name, name
       if arg.internal_name != arg.name
         yield :whitespace, " "
         yield :argument_name, arg.internal_name

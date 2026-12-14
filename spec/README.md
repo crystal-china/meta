@@ -54,6 +54,9 @@ and streamed output without pinning complete standard-library method lists.
 objects. `value_objects_spec.cr` checks formatting and constructor defaults.
 `signature_parts_spec.cr` checks that shared signature assembly distinguishes
 metadata roles while preserving type and default source fragments verbatim.
+`quoted_argument_names_spec.cr` covers external names containing spaces, quotes,
+backslashes, and line breaks, preserving raw names while rendering valid signatures
+through plain, colored, grouped, source-decorated, and streamed output.
 `awesome_print_spec.cr` uses reflected methods, arguments, and types to check
 signature preservation with colors enabled or disabled, visibility and abstract
 prefix colors, argument aliases, splats, blocks, and `forall`. Type and default

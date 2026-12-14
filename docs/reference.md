@@ -225,6 +225,8 @@ records are also marked `false`. Manually constructed methods default to
 flag does not change `to_s` or `inspect` signatures.
 
 Arguments expose `name`, `internal_name`, `restriction`, and `default_value`.
+External names retain their raw text in `name`; signatures add quotes and escapes
+where Crystal requires them, such as `"odd key" value : Int32`.
 Default values contain source text: a missing default is `nil`, while an explicit
 `= nil` default is the string `"nil"` and `= false` is the string `"false"`.
 
