@@ -145,7 +145,7 @@ class Class
     Meta::MethodQuery.apply(
       {__meta_owner_name => __meta_build_methods(:instance, class_methods: true)},
       name: name, owner: owner, visibility: visibility, sort: sort, include_empty: include_empty,
-    )
+    ).transform_keys { |declaring_owner| "#{declaring_owner}.class" }
   end
 end
 

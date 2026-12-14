@@ -206,15 +206,15 @@ configuration, and `raw: true` expands the original method's fields.
 ### Declaring types and class methods
 
 `Method#owner : String?` identifies the declaring class or module by name and
-matches its class or module group in every method query. It preserves generic
+matches its class or module group in instance method queries. It preserves generic
 arguments on concrete types, such as `"TypedExample(Int32)"`. An uninstantiated
 generic declaration uses its bare name, such as `"TypedExample"`, for both the
 group and owner. Declared method annotations still retain parameter names such
 as `T`, and explicitly supplied ancestor arguments such as `Array(T)` remain
 visible.
-Class methods use the containing type name, such as `"Foo"`, without a `.class`
-suffix. Top-level methods have no owner (`nil`). Manually constructed methods
-also default to `owner: nil`, and can supply an owner explicitly. The owner is
+Class method groups use a `.class` suffix, such as `"Foo.class"`. Their method
+records retain the containing type name `"Foo"` as the owner. Top-level methods
+have no owner (`nil`). Manually constructed methods also default to `owner: nil`, and can supply an owner explicitly. The owner is
 metadata and is not added to the printed signature.
 
 `Method#class_method?` is `true` for records returned by `class_methods`, including
@@ -301,8 +301,9 @@ wrapped.type == String # => true
 `methods`, `class_methods`, and `all_methods` all return
 `Hash(String, Array(Meta::AbstractMethod))`, grouped by the declaring
 class or module. `methods` includes only the receiver's own instance methods;
-`class_methods` includes only its own class methods. Both return a single group.
-`all_methods` also includes ancestor groups.
+`class_methods` includes only its own class methods, under `"Foo.class"` for a
+receiver `Foo`. Both return a single group. `all_methods` also includes ancestor
+groups, using their instance type names without `.class`.
 
 Uninstantiated generic declarations use their bare names; concrete arguments
 remain visible:
@@ -371,15 +372,18 @@ ap! Foo.all_methods(name: /hello|goodbye/, include_empty: false)
 | --- | --- |
 | `name: "text"` | Method name contains this literal substring, case-sensitive. |
 | `name: /pattern/` | Method name matches the regex, preserving its options such as `/i`. |
-| `owner: TypeName` | Exact group for a class or module constant, using its meta display name. |
-| `owner: "TypeName"` | Exact declaring class or module group name, including concrete generic arguments. |
-| `owner: /pattern/` | Class or module group name matches the regex. |
+| `owner: TypeName` | Exact declaring type for a class or module constant. |
+| `owner: "TypeName"` | Exact declaring class or module name, including concrete generic arguments. |
+| `owner: /pattern/` | Declaring class or module name matches the regex. |
 | `visibility: :public` | Only methods with this visibility: `:public`, `:protected`, or `:private`. |
 | `include_empty: false` | Hide groups with no matching methods. Defaults to `true`. |
 
 Omitting a filter or passing `nil` leaves that dimension unrestricted. Different
-filters combine with AND. Name matching does not search argument names, type
-expressions, defaults, or the rest of the signature. Use regex alternatives,
+filters combine with AND. `class_methods` applies owner filters to the declaring
+type name before adding the display suffix: `Foo.class_methods(owner: Foo)` and
+`Foo.class_methods(owner: "Foo")` select the group displayed as `"Foo.class"`;
+regex owner filters also match the name without `.class`. Name matching does not
+search argument names, type expressions, defaults, or the rest of the signature. Use regex alternatives,
 such as `/hello|goodbye/`, to match either name. Filter values can be runtime
 variables.
 

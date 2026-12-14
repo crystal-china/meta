@@ -48,6 +48,20 @@ describe "Method query filters" do
     MetaSpecFiltering::Child.methods(owner: owner).should be_empty
   end
 
+  it "filters class methods by the declaring owner before adding the display suffix" do
+    [MetaSpecFiltering::Child, "MetaSpecFiltering::Child", /^MetaSpecFiltering::Child$/].each do |owner|
+      groups = MetaSpecFiltering::Child.class_methods(owner: owner, name: "filter_pick", include_empty: false)
+
+      groups.keys.should eq(["MetaSpecFiltering::Child.class"])
+      groups.values.first.map(&.name).should eq(["filter_pick"])
+      groups.values.first.first.owner.should eq("MetaSpecFiltering::Child")
+      groups.values.first.first.class_method?.should be_true
+    end
+    MetaSpecFiltering::Child.class_methods(owner: "NoSuchOwner").should be_empty
+    MetaSpecFiltering::Child.class_methods(owner: "MetaSpecFiltering::Child", name: "no_such_method").values.first.should be_empty
+    MetaSpecFiltering::Child.class_methods(owner: "MetaSpecFiltering::Child", name: "no_such_method", include_empty: false).should be_empty
+  end
+
   it "combines names, owners and visibility without dropping matching empty groups by default" do
     groups = MetaSpecFiltering::Child.all_methods(name: /^filter_/, owner: /^MetaSpecFiltering::/, visibility: :private)
 
@@ -98,7 +112,7 @@ describe "Method query filters" do
       {MetaSpecFiltering::Value.methods(name: "filter_value", visibility: :public), "MetaSpecFiltering::Value", "filter_value"},
       {MetaSpecFiltering::Generic(Int32).methods(name: "filter_echo", owner: "MetaSpecFiltering::Generic(Int32)"), "MetaSpecFiltering::Generic(Int32)", "filter_echo"},
       {MetaSpecFiltering::Generic.methods(name: "filter_echo", owner: "MetaSpecFiltering::Generic"), "MetaSpecFiltering::Generic", "filter_echo"},
-      {MetaSpecFiltering::Generic(Int32).class_methods(name: "filter_build", owner: /Generic\(Int32\)$/), "MetaSpecFiltering::Generic(Int32)", "filter_build"},
+      {MetaSpecFiltering::Generic(Int32).class_methods(name: "filter_build", owner: /Generic\(Int32\)$/), "MetaSpecFiltering::Generic(Int32).class", "filter_build"},
     ].each do |groups, owner, name|
       groups.keys.should eq([owner])
       groups[owner].map(&.name).should eq([name])

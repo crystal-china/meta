@@ -25,7 +25,9 @@ checked in `empty_collections_spec.cr` and `method_ordering_spec.cr`.
 Generic declaration names omit their placeholder parameters, while concrete,
 numeric and variadic arguments remain visible. Group names and method owners
 are checked together, including private generic declarations and symbolic
-ancestor arguments. Method annotations continue to retain declared parameters.
+ancestor arguments. Class method groups add `.class` while metadata and owner
+filters retain the declaring type name; merged instance and class groups remain
+distinct. Method annotations continue to retain declared parameters.
 `method_filters_spec.cr` checks the shared name, owner, visibility and empty-group
 options through every entry point. It covers literal substrings, regex options,
 combined conditions, generic and top-level groups, module exclusion, retained

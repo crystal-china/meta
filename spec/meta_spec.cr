@@ -8,8 +8,8 @@ describe "Meta" do
   end
 
   it "lists class methods declared on the receiver" do
-    foo_names = Foo.class_methods["Foo"].map(&.name)
-    bar_names = Bar.class_methods["Bar"].map(&.name)
+    foo_names = Foo.class_methods["Foo.class"].map(&.name)
+    bar_names = Bar.class_methods["Bar.class"].map(&.name)
 
     foo_names.should contain("cfoo")
     foo_names.should_not contain("foo1")

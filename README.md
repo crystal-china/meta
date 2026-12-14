@@ -73,7 +73,7 @@ ap! Foo.methods
 | Call | Result |
 | --- | --- |
 | `Foo.methods` / `Foo.new.methods` | Instance methods declared by `Foo`. |
-| `Foo.class_methods` | Class methods declared by `Foo`. |
+| `Foo.class_methods` | Class methods declared by `Foo`, grouped under `"Foo.class"`. |
 | `Foo.all_methods` / `Foo.new.all_methods` | Instance methods from `Foo` and its ancestors, grouped by declaring class or module. |
 | `methods` | Top-level methods, grouped under `"Top-level"`. |
 | `Foo.new.instance_vars` | Instance variable names, such as `["@name"]`. |
@@ -95,14 +95,15 @@ return `Array(String)`; empty lists are `[]`.
 | Parameter | Default | Usage |
 | --- | --- | --- |
 | `name` | `nil` | String: case-sensitive substring of the method name. Regex: name pattern. |
-| `owner` | `nil` | Class/module constant or string: exact declaring group. Regex: group pattern. |
+| `owner` | `nil` | Class/module constant or string: exact declaring type. Regex: type name pattern. |
 | `visibility` | `nil` | `:public`, `:protected`, or `:private`. |
 | `sort` | `false` | `true` sorts names within each group, preserving overload and group order. |
 | `include_empty` | `true` | `false` hides groups with no matching methods. |
 
 Filters combine with AND; `nil` leaves a filter unrestricted. For a generic type
 `Box(T)`, `owner: Box` selects its declaration and `owner: Box(Int32)` only that
-specialization.
+specialization. For `class_methods`, owner filters still use the declaring type
+(e.g. `owner: Foo` or `owner: "Foo"`), without the display suffix `.class`.
 
 ```crystal
 ap! Foo.methods(name: "hello", sort: true)
@@ -141,7 +142,7 @@ Method entries expose these getters:
 | Getter | Meaning |
 | --- | --- |
 | `name` | Method name. |
-| `owner` | Declaring group name; `nil` for top-level methods. |
+| `owner` | Declaring type name, without `.class`; `nil` for top-level methods. |
 | `class_method?` | Whether returned by `class_methods`. |
 | `args` | Array of `Meta::Arg`. |
 | `splat_index` | Zero-based position of `*` in `args`, or `nil`. |

@@ -6,16 +6,16 @@ describe "Method query groups" do
     [
       {MetaSpecGroups::Child.methods, "MetaSpecGroups::Child"},
       {MetaSpecGroups::Child.new.methods, "MetaSpecGroups::Child"},
-      {MetaSpecGroups::Child.class_methods, "MetaSpecGroups::Child"},
+      {MetaSpecGroups::Child.class_methods, "MetaSpecGroups::Child.class"},
       {MetaSpecGroups::Mixin.methods, "MetaSpecGroups::Mixin"},
-      {MetaSpecGroups::Mixin.class_methods, "MetaSpecGroups::Mixin"},
+      {MetaSpecGroups::Mixin.class_methods, "MetaSpecGroups::Mixin.class"},
       {MetaSpecGroups::Value.methods, "MetaSpecGroups::Value"},
       {MetaSpecGroups::Generic(Int32).methods, "MetaSpecGroups::Generic(Int32)"},
-      {MetaSpecGroups::Generic(Int32).class_methods, "MetaSpecGroups::Generic(Int32)"},
+      {MetaSpecGroups::Generic(Int32).class_methods, "MetaSpecGroups::Generic(Int32).class"},
       {MetaSpecGroups::Generic.methods, "MetaSpecGroups::Generic"},
-      {MetaSpecGroups::Generic.class_methods, "MetaSpecGroups::Generic"},
+      {MetaSpecGroups::Generic.class_methods, "MetaSpecGroups::Generic.class"},
       {MetaSpecGroups::GenericMixin.methods, "MetaSpecGroups::GenericMixin"},
-      {MetaSpecGroups::GenericMixin.class_methods, "MetaSpecGroups::GenericMixin"},
+      {MetaSpecGroups::GenericMixin.class_methods, "MetaSpecGroups::GenericMixin.class"},
       {MetaSpecGroups::GenericMixin(Int32).methods, "MetaSpecGroups::GenericMixin(Int32)"},
       {MetaSpecGroups::GenericValue.methods, "MetaSpecGroups::GenericValue"},
       {MetaSpecGroups::GenericValue(Int32).methods, "MetaSpecGroups::GenericValue(Int32)"},
@@ -27,8 +27,16 @@ describe "Method query groups" do
       groups.should be_a(Hash(String, Array(Meta::AbstractMethod)))
       groups.keys.should eq([owner])
       groups[owner].should_not be_empty
-      groups[owner].each { |method| method.owner.should eq(owner) }
+      groups[owner].each { |method| method.owner.should eq(owner.sub(/\.class$/, "")) }
     end
+  end
+
+  it "keeps instance and class groups distinct when combining query results" do
+    groups = MetaSpecGroups::Child.methods.merge(MetaSpecGroups::Child.class_methods)
+
+    groups.keys.should eq(["MetaSpecGroups::Child", "MetaSpecGroups::Child.class"])
+    groups["MetaSpecGroups::Child"].map(&.name).should contain("local")
+    groups["MetaSpecGroups::Child.class"].map(&.name).should contain("build")
   end
 
   it "starts all_methods with the same own group and keeps ancestor arrays flat" do
@@ -43,7 +51,7 @@ describe "Method query groups" do
 
     own["MetaSpecGroups::Child"].map(&.name).should_not contain("mixed")
     own["MetaSpecGroups::Child"].map(&.name).should_not contain("inherited")
-    class_names = MetaSpecGroups::Child.class_methods["MetaSpecGroups::Child"].map(&.name)
+    class_names = MetaSpecGroups::Child.class_methods["MetaSpecGroups::Child.class"].map(&.name)
     class_names.should contain("build")
     ["local", "mixed", "inherited"].each { |name| class_names.should_not contain(name) }
   end

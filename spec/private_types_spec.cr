@@ -112,14 +112,14 @@ describe "File-private type metadata" do
   it "accepts private class and module values as owner filters across files" do
     [
       {MetaSpecPrivateFixture.type.methods(owner: MetaSpecPrivateFixture.type), "MetaSpecPrivateNameCollision"},
-      {MetaSpecPrivateFixture.type.class_methods(owner: MetaSpecPrivateFixture.type), "MetaSpecPrivateNameCollision"},
+      {MetaSpecPrivateFixture.type.class_methods(owner: MetaSpecPrivateFixture.type), "MetaSpecPrivateNameCollision.class"},
       {MetaSpecPrivateFixture.instance.all_methods(owner: MetaSpecPrivateFixture.mixin), "MetaSpecPrivateMixin"},
       {MetaSpecPrivateFixture.generic_template.methods(owner: MetaSpecPrivateFixture.generic_template), "MetaSpecPrivateGeneric"},
       {MetaSpecPrivateFixture.generic_type.methods(owner: MetaSpecPrivateFixture.generic_type), "MetaSpecPrivateGeneric(MetaSpecPrivatePayload)"},
     ].each do |groups, owner|
       groups.keys.should eq([owner])
       groups[owner].should_not be_empty
-      groups[owner].each { |entry| entry.owner.should eq(owner) }
+      groups[owner].each { |entry| entry.owner.should eq(owner.sub(/\.class$/, "")) }
     end
   end
 end

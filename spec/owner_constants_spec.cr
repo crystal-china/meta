@@ -6,16 +6,16 @@ describe "Owner constant filters" do
     [
       {MetaSpecOwnerConstants::Child.methods(owner: MetaSpecOwnerConstants::Child), "MetaSpecOwnerConstants::Child"},
       {MetaSpecOwnerConstants::Child.new.methods(owner: MetaSpecOwnerConstants::Child), "MetaSpecOwnerConstants::Child"},
-      {MetaSpecOwnerConstants::Child.class_methods(owner: MetaSpecOwnerConstants::Child), "MetaSpecOwnerConstants::Child"},
+      {MetaSpecOwnerConstants::Child.class_methods(owner: MetaSpecOwnerConstants::Child), "MetaSpecOwnerConstants::Child.class"},
       {MetaSpecOwnerConstants::Child.all_methods(owner: MetaSpecOwnerConstants::Mixin), "MetaSpecOwnerConstants::Mixin"},
       {MetaSpecOwnerConstants::Child.new.all_methods(owner: MetaSpecOwnerConstants::Parent), "MetaSpecOwnerConstants::Parent"},
       {MetaSpecOwnerConstants::Mixin.methods(owner: MetaSpecOwnerConstants::Mixin), "MetaSpecOwnerConstants::Mixin"},
-      {MetaSpecOwnerConstants::Mixin.class_methods(owner: MetaSpecOwnerConstants::Mixin), "MetaSpecOwnerConstants::Mixin"},
+      {MetaSpecOwnerConstants::Mixin.class_methods(owner: MetaSpecOwnerConstants::Mixin), "MetaSpecOwnerConstants::Mixin.class"},
       {MetaSpecOwnerConstants::Value.methods(owner: MetaSpecOwnerConstants::Value), "MetaSpecOwnerConstants::Value"},
     ].each do |groups, owner|
       groups.keys.should eq([owner])
       groups[owner].should_not be_empty
-      groups[owner].each { |entry| entry.owner.should eq(owner) }
+      groups[owner].each { |entry| entry.owner.should eq(owner.sub(/\.class$/, "")) }
     end
 
     MetaSpecOwnerConstants::Child.all_methods(owner: MetaSpecOwnerConstants::Mixin).values.first.map(&.name).should eq(["mixed"])
@@ -36,16 +36,16 @@ describe "Owner constant filters" do
   it "uses bare names for generic declarations and exact arguments for concrete types" do
     [
       {MetaSpecOwnerConstants::Generic.methods(owner: MetaSpecOwnerConstants::Generic), "MetaSpecOwnerConstants::Generic"},
-      {MetaSpecOwnerConstants::Generic.class_methods(owner: MetaSpecOwnerConstants::Generic), "MetaSpecOwnerConstants::Generic"},
+      {MetaSpecOwnerConstants::Generic.class_methods(owner: MetaSpecOwnerConstants::Generic), "MetaSpecOwnerConstants::Generic.class"},
       {MetaSpecOwnerConstants::Generic(Int32).methods(owner: MetaSpecOwnerConstants::Generic(Int32)), "MetaSpecOwnerConstants::Generic(Int32)"},
-      {MetaSpecOwnerConstants::Generic(String).class_methods(owner: MetaSpecOwnerConstants::Generic(String)), "MetaSpecOwnerConstants::Generic(String)"},
+      {MetaSpecOwnerConstants::Generic(String).class_methods(owner: MetaSpecOwnerConstants::Generic(String)), "MetaSpecOwnerConstants::Generic(String).class"},
       {MetaSpecOwnerConstants::GenericMixin.methods(owner: MetaSpecOwnerConstants::GenericMixin), "MetaSpecOwnerConstants::GenericMixin"},
       {MetaSpecOwnerConstants::Child.all_methods(owner: MetaSpecOwnerConstants::GenericMixin(Int32)), "MetaSpecOwnerConstants::GenericMixin(Int32)"},
       {MetaSpecOwnerConstants::Sized.methods(owner: MetaSpecOwnerConstants::Sized), "MetaSpecOwnerConstants::Sized"},
       {MetaSpecOwnerConstants::Sized(Int32, 3).methods(owner: MetaSpecOwnerConstants::Sized(Int32, 3)), "MetaSpecOwnerConstants::Sized(Int32, 3)"},
     ].each do |groups, owner|
       groups.keys.should eq([owner])
-      groups[owner].each { |entry| entry.owner.should eq(owner) }
+      groups[owner].each { |entry| entry.owner.should eq(owner.sub(/\.class$/, "")) }
     end
 
     MetaSpecOwnerConstants::Generic(Int32).methods(owner: MetaSpecOwnerConstants::Generic(String)).should be_empty

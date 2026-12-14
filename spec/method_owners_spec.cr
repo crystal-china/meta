@@ -50,11 +50,14 @@ describe "Method owner metadata" do
     method.return_type.should eq("T")
   end
 
-  it "uses the same bare template name in direct, class and ancestor-group queries" do
+  it "preserves the bare template owner while class method groups have a suffix" do
     owner = "MetaSpecMethodOwners::Generic"
-    [MetaSpecMethodOwners::Generic.methods, MetaSpecMethodOwners::Generic.class_methods].each do |groups|
-      groups.keys.should eq([owner])
-      groups[owner].each { |method| method.owner.should eq(owner) }
+    [
+      {MetaSpecMethodOwners::Generic.methods, owner},
+      {MetaSpecMethodOwners::Generic.class_methods, "#{owner}.class"},
+    ].each do |groups, group|
+      groups.keys.should eq([group])
+      groups[group].each { |method| method.owner.should eq(owner) }
     end
 
     groups = MetaSpecMethodOwners::Generic.all_methods
