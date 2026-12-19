@@ -68,6 +68,9 @@ prefix colors, argument aliases, splats, blocks, and `forall`. Type and default
 fragments are checked against awesome_print's public highlighter, including
 symbol and escaped string defaults. Type colors match native classes, and raw
 mode expands metadata fields.
+Printing integration tests capture `ap!` output with `io: buffer`, without changing
+the global output. The `meta_help` tests still capture the global output because
+that helper does not accept an IO argument.
 Canonical signature comparisons use `width: nil` to keep them independent of
 automatic wrapping. `signature_layout_spec.cr` uses real reflected methods to
 check the default width, exact fit boundaries, colors, intact type and default

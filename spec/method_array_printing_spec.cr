@@ -109,18 +109,12 @@ describe "Method array printing" do
   end
 
   it "prints the source-map shorthand while returning the original mapped array" do
-    previous_output = AwesomePrint.output
     output = IO::Memory.new
-    begin
-      AwesomePrint.output = output
-      values = ap! MetaSpecArrayPrinting::Child.all_methods(/^shared$/).map &.with_source
-      values.should be_a(Array(Meta::MethodWithSource))
-      values.first.method.owner.should eq("MetaSpecArrayPrinting::Child")
-      output.to_s.should contain("MetaSpecArrayPrinting::Child")
-      output.to_s.should contain("MetaSpecArrayPrinting::Parent")
-    ensure
-      AwesomePrint.output = previous_output
-    end
+    values = ap! (MetaSpecArrayPrinting::Child.all_methods(/^shared$/).map &.with_source), io: output
+    values.should be_a(Array(Meta::MethodWithSource))
+    values.first.method.owner.should eq("MetaSpecArrayPrinting::Child")
+    output.to_s.should contain("MetaSpecArrayPrinting::Child")
+    output.to_s.should contain("MetaSpecArrayPrinting::Parent")
   end
 
   it "leaves ordinary and union arrays on the standard array formatting path" do

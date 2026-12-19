@@ -86,30 +86,16 @@ describe "Method source display" do
     [false, true].each do |raw|
       [false, true].each do |colors_enabled|
         formatted = AwesomePrint.format(display, raw: raw, colors_enabled: colors_enabled, indent_size: 2, index: false, width: nil)
-        output = meta_spec_capture_source_display do
-          ap! display, raw: raw, colors_enabled: colors_enabled, indent_size: 2, index: false, width: nil
-        end
+        output = IO::Memory.new
+        ap! display, io: output, raw: raw, colors_enabled: colors_enabled, indent_size: 2, index: false, width: nil
 
-        output.split('\n', 2)[1].should eq(formatted + "\n")
+        output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
         unless raw
           plain = formatted.gsub(/\e\[[\d;]*m/, "")
           display.each { |method| plain.should contain(method.to_s) }
         end
       end
     end
-  end
-end
-
-private def meta_spec_capture_source_display(&)
-  previous_output = AwesomePrint.output
-  output = IO::Memory.new
-
-  begin
-    AwesomePrint.output = output
-    yield
-    output.to_s
-  ensure
-    AwesomePrint.output = previous_output
   end
 end
 

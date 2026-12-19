@@ -136,15 +136,9 @@ TEXT
       inspector.write_awesome(stream, values)
       stream.to_s.should eq(formatted)
 
-      previous_output = AwesomePrint.output
       output = IO::Memory.new
-      begin
-        AwesomePrint.output = output
-        ap! values, width: 50, indent_size: 2, colors_enabled: colors
-        output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
-      ensure
-        AwesomePrint.output = previous_output
-      end
+      ap! values, io: output, width: 50, indent_size: 2, colors_enabled: colors
+      output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
     end
   end
 

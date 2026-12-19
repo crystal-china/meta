@@ -173,15 +173,9 @@ describe "Method query filters" do
         plain.should contain("MetaSpecFiltering::Child")
         plain.should_not contain("filter_hidden")
         plain.should contain(raw ? "@args" : "def filter_pick(")
-        previous_output = AwesomePrint.output
         output = IO::Memory.new
-        begin
-          AwesomePrint.output = output
-          ap! display, raw: raw, colors_enabled: true, width: nil
-          output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
-        ensure
-          AwesomePrint.output = previous_output
-        end
+        ap! display, io: output, raw: raw, colors_enabled: true, width: nil
+        output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
       end
     end
   end

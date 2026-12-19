@@ -43,11 +43,10 @@ describe "Meta awesome_print integration" do
 
     [false, true].each do |raw|
       [false, true].each do |colors_enabled|
-        output = meta_spec_capture_print do
-          ap!(type, raw: raw, colors_enabled: colors_enabled).should eq(type)
-        end
+        output = IO::Memory.new
+        ap!(type, io: output, raw: raw, colors_enabled: colors_enabled).should eq(type)
 
-        body = output.split('\n', 2)[1]
+        body = output.to_s.split('\n', 2)[1]
         body.should eq(AwesomePrint.format(type, raw: raw, colors_enabled: colors_enabled) + "\n")
       end
     end
@@ -219,9 +218,10 @@ describe "Meta awesome_print integration" do
       [false, true].each do |raw|
         [false, true].each do |colors_enabled|
           formatted = AwesomePrint.format(value, raw: raw, colors_enabled: colors_enabled, width: nil)
-          output = meta_spec_capture_print { ap! value, raw: raw, colors_enabled: colors_enabled, width: nil }
+          output = IO::Memory.new
+          ap! value, io: output, raw: raw, colors_enabled: colors_enabled, width: nil
 
-          output.split('\n', 2)[1].should eq(formatted + "\n")
+          output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
           plain = meta_spec_print_without_colors(formatted)
           formatted.should eq(plain) unless colors_enabled
 
@@ -254,10 +254,9 @@ describe "Meta awesome_print integration" do
         (line.size - line.lstrip.size).should eq(4)
       end
 
-      output = meta_spec_capture_print do
-        ap! groups, multiline: multiline, index: false, limit: 3, indent_size: 2, colors_enabled: false
-      end
-      output.split('\n', 2)[1].should eq(formatted + "\n")
+      output = IO::Memory.new
+      ap! groups, io: output, multiline: multiline, index: false, limit: 3, indent_size: 2, colors_enabled: false
+      output.to_s.split('\n', 2)[1].should eq(formatted + "\n")
     end
   end
 
@@ -277,10 +276,9 @@ describe "Meta awesome_print integration" do
     (closing.size - closing.lstrip.size).should eq(4)
     inspector.current_indentation.should eq(0)
 
-    printed = meta_spec_capture_print do
-      ap! values, raw: true, index: false, limit: 3, indent_size: 2, colors_enabled: false
-    end
-    printed.split('\n', 2)[1].should eq(output + "\n")
+    printed = IO::Memory.new
+    ap! values, io: printed, raw: true, index: false, limit: 3, indent_size: 2, colors_enabled: false
+    printed.to_s.split('\n', 2)[1].should eq(output + "\n")
   end
 
   it "preserves recursion detection around real metadata in both normal and raw output" do
@@ -303,29 +301,15 @@ describe "Meta awesome_print integration" do
       inspector.current_indentation.should eq(0)
       AwesomePrint.format(values, inspector).should eq(output)
 
-      printed = meta_spec_capture_print do
-        ap! values, raw: raw, index: false, indent_size: 2, colors_enabled: false, width: nil
-      end
-      printed.split('\n', 2)[1].should eq(output + "\n")
+      printed = IO::Memory.new
+      ap! values, io: printed, raw: raw, index: false, indent_size: 2, colors_enabled: false, width: nil
+      printed.to_s.split('\n', 2)[1].should eq(output + "\n")
     end
   end
 end
 
 private def meta_spec_print_without_colors(output : String)
   output.gsub(/\e\[[\d;]*m/, "")
-end
-
-private def meta_spec_capture_print(&)
-  previous_output = AwesomePrint.output
-  output = IO::Memory.new
-
-  begin
-    AwesomePrint.output = output
-    yield
-    output.to_s
-  ensure
-    AwesomePrint.output = previous_output
-  end
 end
 
 module MetaSpecAwesomePrint
